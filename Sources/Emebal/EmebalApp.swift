@@ -24,6 +24,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let panel = TranslationPanel()
     private var monitor: DoubleCopyMonitor?
 
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // Opening Emebal again (for example clicking Open Anyway twice) would
+        // start a second copy with a second menu-bar icon and shortcut. Only the
+        // current user's apps are listed, so a copy in another account is fine.
+        let others = NSRunningApplication
+            .runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+            .filter { $0 != .current }
+        if !others.isEmpty {
+            NSApp.terminate(nil)
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let monitor = DoubleCopyMonitor { [weak self] text in
             self?.translate(text)

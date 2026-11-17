@@ -6,6 +6,10 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening Emebal while it's already running no longer starts a second copy.
+
 ## [0.5.0] - 2026-11-16
 
 ### Added
