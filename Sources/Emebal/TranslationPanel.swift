@@ -24,7 +24,8 @@ final class TranslationPanel: NSObject, NSWindowDelegate {
     private var layout: PanelLayout?
     private var clickOutsideMonitor: Any?
 
-    func show(text: String, settings: AppSettings) {
+    @discardableResult
+    func show(text: String, settings: AppSettings) -> TranslationModel {
         // A new translation replaces the open one in the same place, so a
         // panel the user moved aside stays where they put it, and keeps the
         // size they gave it.
@@ -104,6 +105,7 @@ final class TranslationPanel: NSObject, NSWindowDelegate {
                 }
             }
         }
+        return model
     }
 
     func close() {

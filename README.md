@@ -93,6 +93,10 @@ small panel, right where you're working.
   (original, Apple, Claude) and the Claude model, from a simple menu.
 - **Your Claude usage at a glance.** Session and weekly usage, and when the
   session resets.
+- **A little secret.** Click the version number at the top of the menu to see
+  your translations: totals, a chart by day, a year of activity, your
+  languages, your streak and more. Only counts and languages are kept, on your
+  Mac, never the text.
 - **In English and Japanese**, following your Mac's language. Also: Translate
   Clipboard from the menu bar, and Open at Login.
 
@@ -201,6 +205,7 @@ To work on the code, open the folder in Xcode (`open Package.swift`) or run
      (select it and click **−**)
    - its preferences:
      `defaults delete io.github.arnaudderosin.emebal`
+   - its statistics: the folder `~/Library/Application Support/Emebal`
 
 ### Allow Accessibility
 

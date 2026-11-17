@@ -9,6 +9,7 @@ struct MenuPanel: View {
     @Bindable var settings: AppSettings
     let loginItem: LoginItem
     let onTranslateClipboard: () -> Void
+    let onShowStats: () -> Void
 
     /// Read when the panel opens: the user may have changed it in System Settings.
     @State private var isAccessibilityAllowed = DoubleCopyMonitor.isTrusted
@@ -19,9 +20,17 @@ struct MenuPanel: View {
                 Text(verbatim: "Emebal")
                     .fontWeight(.semibold)
                 Spacer()
-                Text("Version \(AppInfo.version)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                // An Easter egg: it looks like a plain label, but opens the
+                // statistics.
+                Button {
+                    closeMenu()
+                    onShowStats()
+                } label: {
+                    Text("Version \(AppInfo.version)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
             }
             .padding(.horizontal, menuInset)
             .padding(.vertical, 6)
