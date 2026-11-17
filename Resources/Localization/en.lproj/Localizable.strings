@@ -270,6 +270,9 @@
 "Translation" = "Translation";
 
 /* StatsView.swift */
+"Translation Stats" = "Translation Stats";
+
+/* StatsView.swift */
 "Translations" = "Translations";
 
 /* StatsView.swift, TranslationModel.swift */
@@ -286,6 +289,3 @@
 
 /* TranslationView.swift */
 "Your Claude plan usage, as of the last translation." = "Your Claude plan usage, as of the last translation.";
-
-/* StatsView.swift */
-"Your Translations" = "Your Translations";

@@ -120,7 +120,7 @@ struct StatsView: View {
 
     private func header(_ stats: UsageStats) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Your Translations")
+            Text("Translation Stats")
                 .font(.title2.weight(.bold))
             if let first = stats.firstDate {
                 Text("Since \(first, format: .dateTime.day().month(.wide).year())")
