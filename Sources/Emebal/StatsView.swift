@@ -466,7 +466,7 @@ private struct Fact<Value: View, Detail: View>: View {
     @ViewBuilder let detail: () -> Detail
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .center, spacing: 10) {
             Image(systemName: icon)
                 .font(.title3)
                 .foregroundStyle(tint)
