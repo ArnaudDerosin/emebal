@@ -18,7 +18,10 @@ final class StatsWindow {
                 backing: .buffered,
                 defer: false
             )
-            window.title = String(localized: "Emebal Statistics")
+            window.title = String(localized: "Translation Stats")
+            // The heading in the window says it already; the title stays for
+            // Mission Control and VoiceOver.
+            window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
             window.isReleasedWhenClosed = false
             window.contentView = hosting
@@ -107,7 +110,8 @@ struct StatsView: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 34)
+        // Just below the window's close, minimize and zoom buttons.
+        .padding(.top, 28)
         .padding(.bottom, 18)
         .frame(width: 680)
         .fixedSize(horizontal: false, vertical: true)
