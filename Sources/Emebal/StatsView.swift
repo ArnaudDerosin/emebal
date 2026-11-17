@@ -408,6 +408,8 @@ private struct LanguagesChart: View {
                 }
             }
         }
+        // Centered in the card, which is as tall as Fun Facts next to it.
+        .frame(maxHeight: .infinity)
     }
 
     private func colorOf(_ pair: UsageStats.LanguagePair) -> Color {
@@ -468,9 +470,9 @@ private struct Fact<Value: View, Detail: View>: View {
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
             Image(systemName: icon)
-                .font(.title3)
+                .font(.title)
                 .foregroundStyle(tint)
-                .frame(width: 24)
+                .frame(width: 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
