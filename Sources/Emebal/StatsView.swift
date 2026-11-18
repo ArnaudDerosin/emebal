@@ -25,13 +25,32 @@ final class StatsWindow {
             window.titlebarAppearsTransparent = true
             window.isReleasedWhenClosed = false
             window.contentView = hosting
-            window.center()
+            // Size the window to the view before placing it: placed while
+            // still empty, it would grow down from there, past the screen.
+            window.setContentSize(hosting.fittingSize)
+            Self.center(window)
             self.window = window
+        } else if let window, let screen = window.screen {
+            // Opened again: stay where the user left it, but fully on screen.
+            window.setFrameOrigin(TranslationPanel.origin(keeping: window.frame, inside: screen.visibleFrame))
         }
         // Emebal is a menu-bar app: it must become active for its window to
         // come to the front.
         NSApplication.shared.activate()
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Centers the window on the screen under the mouse, within its usable
+    /// area (without the menu bar and the Dock). When the screen is too
+    /// short, the top wins, so the window can still be moved.
+    private static func center(_ window: NSWindow) {
+        let mouse = NSEvent.mouseLocation
+        guard let visible = (NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main)?
+            .visibleFrame
+        else { return }
+        var frame = window.frame
+        frame.origin = NSPoint(x: visible.midX - frame.width / 2, y: visible.midY - frame.height / 2)
+        window.setFrameOrigin(TranslationPanel.origin(keeping: frame, inside: visible))
     }
 }
 
