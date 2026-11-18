@@ -375,17 +375,27 @@ private struct ChartTooltip<Title: View, Detail: View>: View {
     }
 }
 
+/// Places a tooltip so its bottom center sits just above `point`, moved
+/// sideways when needed to stay within `0...width`. Use in a top-leading
+/// overlay. The tooltip is measured first, so it never shows misplaced.
+private struct TooltipPosition: ViewModifier {
+    let point: CGPoint
+    let width: CGFloat
+    @State private var size: CGSize?
+
+    func body(content: Content) -> some View {
+        let measured = size ?? .zero
+        let x = min(max(point.x - measured.width / 2, 0), max(width - measured.width, 0))
+        content
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .offset(x: x, y: point.y - measured.height - 6)
+            .opacity(size == nil ? 0 : 1)
+    }
+}
+
 extension View {
-    /// Places a tooltip so its bottom center sits just above `point`, kept
-    /// within `0...width` horizontally. Use in a top-leading overlay.
     fileprivate func tooltipPosition(above point: CGPoint, within width: CGFloat) -> some View {
-        alignmentGuide(HorizontalAlignment.leading) { size in
-            let x = min(max(point.x - size.width / 2, 0), max(width - size.width, 0))
-            return -x
-        }
-        .alignmentGuide(VerticalAlignment.top) { size in
-            size.height + 6 - point.y
-        }
+        modifier(TooltipPosition(point: point, width: width))
     }
 }
 
