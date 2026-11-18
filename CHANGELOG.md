@@ -10,9 +10,9 @@ All notable changes to Emebal are listed here. The format follows
 
 - A little secret: click the version number at the top of the menu to see
   your translation statistics. How many translations today, this week and
-  this month, a chart by day, a year of activity at a glance, your most used
-  languages, your streak, your busiest hour and how much text you've
-  translated. Only counts and languages are kept, on your Mac, never the text,
+  this month, a chart by day, a year of activity at a glance (and earlier
+  years too), your most used languages, your streak, your busiest hour and
+  how much text you've translated. Only counts and languages are kept, on your Mac, never the text,
   and you can clear them at any time.
 
 ## [0.5.0] - 2026-11-16

@@ -72,6 +72,8 @@ struct StatsView: View {
     /// Off until the window appears, so the numbers count up and the bars grow.
     @State private var hasAppeared = false
     @State private var isConfirmingClear = false
+    /// The year shown in the heatmap, or nil for the past year.
+    @State private var heatmapYear: Int?
 
     /// `hasAppeared` starts on for previews and renders, which don't animate.
     init(log: UsageLog, hasAppeared: Bool = false) {
@@ -92,8 +94,22 @@ struct StatsView: View {
                 Card("Activity") {
                     ActivityChart(stats: stats, period: $period, hasAppeared: hasAppeared)
                 }
-                Card("Past Year") {
-                    YearHeatmap(stats: stats)
+                Card(heatmapYear.map { Text(verbatim: String($0)) } ?? Text("Past Year")) {
+                    YearHeatmap(stats: stats, year: heatmapYear)
+                } accessory: {
+                    // Only once there's more than one year to look at.
+                    if stats.years.count > 1 {
+                        Picker("Year", selection: $heatmapYear) {
+                            Text("Past Year").tag(Int?.none)
+                            ForEach(stats.years, id: \.self) { year in
+                                Text(verbatim: String(year)).tag(Int?.some(year))
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .controlSize(.small)
+                        .fixedSize()
+                    }
                 }
                 HStack(alignment: .top, spacing: 14) {
                     Card("Languages") {
@@ -178,24 +194,41 @@ struct StatsView: View {
 }
 
 /// A rounded panel with a small title, holding one chart.
-private struct Card<Content: View>: View {
-    let title: LocalizedStringKey
+private struct Card<Content: View, Accessory: View>: View {
+    let title: Text
     @ViewBuilder let content: () -> Content
+    /// Shown on the right of the title, like a switch.
+    @ViewBuilder let accessory: () -> Accessory
 
-    init(_ title: LocalizedStringKey, @ViewBuilder content: @escaping () -> Content) {
+    init(
+        _ title: Text,
+        @ViewBuilder content: @escaping () -> Content,
+        @ViewBuilder accessory: @escaping () -> Accessory
+    ) {
         self.title = title
         self.content = content
+        self.accessory = accessory
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(.headline)
+            HStack {
+                title
+                    .font(.headline)
+                Spacer()
+                accessory()
+            }
             content()
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(.quinary, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+extension Card where Accessory == EmptyView {
+    init(_ title: LocalizedStringKey, @ViewBuilder content: @escaping () -> Content) {
+        self.init(Text(title), content: content, accessory: { EmptyView() })
     }
 }
 
@@ -359,17 +392,33 @@ extension View {
 /// One square per day, darker on busier days, like a contribution graph.
 private struct YearHeatmap: View {
     let stats: UsageStats
+    /// Nil for the past year.
+    let year: Int?
     private let cell: CGFloat = 9
-    private let gap: CGFloat = 2.5
+    /// A calendar year can span 54 weeks: they must fit in the card.
+    private let gap: CGFloat = 2.25
     /// The week and weekday under the pointer.
     @State private var hovered: (week: Int, weekday: Int)?
 
     var body: some View {
-        let weeks = stats.heatmap()
+        let weeks = stats.heatmap(year: year)
         let step = cell + gap
-        let width = CGFloat(weeks.count) * step - gap
-        let hoveredDay = hovered.flatMap { weeks[$0.week][$0.weekday] }
+        let width = max(CGFloat(weeks.count) * step - gap, 0)
+        let hoveredDay = hovered.flatMap { weeks.indices.contains($0.week) ? weeks[$0.week][$0.weekday] : nil }
         VStack(alignment: .trailing, spacing: 8) {
+            // Each month's short name, over the week where it starts.
+            ZStack(alignment: .topLeading) {
+                ForEach(UsageStats.monthStarts(in: weeks, calendar: stats.calendar), id: \.column) { start in
+                    Text(start.month, format: .dateTime.month(.abbreviated))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                        .offset(x: min(CGFloat(start.column) * step, width - 22))
+                }
+            }
+            .frame(width: width, height: 12, alignment: .topLeading)
+            .accessibilityHidden(true)
+
             HStack(alignment: .top, spacing: gap) {
                 ForEach(weeks.indices, id: \.self) { week in
                     VStack(spacing: gap) {

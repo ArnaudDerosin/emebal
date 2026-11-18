@@ -284,5 +284,8 @@
 /* StatsView.swift */
 "When you translate the most" = "When you translate the most";
 
+/* StatsView.swift */
+"Year" = "Year";
+
 /* TranslationView.swift */
 "Your Claude plan usage, as of the last translation." = "Your Claude plan usage, as of the last translation.";

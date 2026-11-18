@@ -85,6 +85,40 @@ struct UsageStatsTests {
         #expect(stats.level(of: 2) == 4)
     }
 
+    @Test("A calendar year runs from the week of January 1 to the week of December 31")
+    func calendarYear() throws {
+        let stats = Self.stats([Self.entry(Self.calendar.date(from: DateComponents(year: 2025, month: 6, day: 1))!), Self.entry(Self.date(18))])
+        #expect(stats.years == [2025, 2026])
+
+        // 2025 starts on a Wednesday and ends on a Wednesday.
+        let weeks = stats.heatmap(year: 2025)
+        #expect(weeks.count == 53)
+        #expect(weeks[0][0] == nil && weeks[0][1] == nil)
+        let january = try #require(weeks[0][2])
+        #expect(Self.calendar.dateComponents([.year, .month, .day], from: january.date) == DateComponents(year: 2025, month: 1, day: 1))
+        #expect(weeks[52][2] != nil)
+        #expect(weeks[52][3] == nil) // January 1, 2026: next year
+
+        // The current year stops at today.
+        let thisYear = stats.heatmap(year: 2026)
+        let lastDay = try #require(thisYear.last?.compactMap { $0 }.last)
+        #expect(lastDay.date == Self.calendar.startOfDay(for: Self.now))
+        #expect(lastDay.count == 1)
+
+        #expect(stats.heatmap(year: 2027).isEmpty)
+    }
+
+    @Test("Month labels go over the week holding each month's 1st")
+    func monthStarts() {
+        let weeks = Self.stats([]).heatmap(year: 2025)
+        let starts = UsageStats.monthStarts(in: weeks, calendar: Self.calendar)
+        #expect(starts.count == 12)
+        #expect(starts.first?.column == 0) // January 1
+        #expect(starts.map { Self.calendar.component(.month, from: $0.month) } == Array(1...12))
+        // The past year: 53 weeks, so 12 or 13 month starts.
+        #expect((12...13).contains(UsageStats.monthStarts(in: Self.stats([]).heatmap(), calendar: Self.calendar).count))
+    }
+
     @Test("A streak counts days in a row, and isn't broken before today ends")
     func streaks() {
         // The 17th, 16th and 15th, but not yet today: the streak still holds.

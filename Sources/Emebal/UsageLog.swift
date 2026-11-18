@@ -187,20 +187,57 @@ struct UsageStats {
 
     // MARK: Year heatmap
 
-    /// The past year as columns of weeks, each with 7 days from the
-    /// calendar's first weekday; days after today are nil.
-    func heatmap(weeks: Int = 53) -> [[Day?]] {
+    /// The calendar years with translations, oldest first.
+    var years: [Int] {
+        Set(perDay.keys.map { calendar.component(.year, from: $0) }).sorted()
+    }
+
+    /// Days as columns of weeks, each with 7 days from the calendar's first
+    /// weekday. Without a year, the past year: 53 weeks ending this week.
+    /// With one, that calendar year, from the week of January 1 to the week
+    /// of December 31. Days outside it, or after today, are nil.
+    func heatmap(year: Int? = nil) -> [[Day?]] {
         let today = calendar.startOfDay(for: now)
-        guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start,
-              let first = calendar.date(byAdding: .weekOfYear, value: -(weeks - 1), to: thisWeek)
-        else { return [] }
-        return (0..<weeks).map { week in
-            (0..<7).map { weekday in
-                guard let date = calendar.date(byAdding: .day, value: week * 7 + weekday, to: first),
-                      date <= today
+        let first: Date
+        let last: Date
+        if let year {
+            guard let january = calendar.date(from: DateComponents(year: year, month: 1, day: 1)),
+                  let nextJanuary = calendar.date(from: DateComponents(year: year + 1, month: 1, day: 1)),
+                  let december = calendar.date(byAdding: .day, value: -1, to: nextJanuary),
+                  let start = calendar.dateInterval(of: .weekOfYear, for: january)?.start
+            else { return [] }
+            first = start
+            last = min(december, today)
+            guard first <= last else { return [] }
+        } else {
+            guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start,
+                  let start = calendar.date(byAdding: .weekOfYear, value: -52, to: thisWeek)
+            else { return [] }
+            first = start
+            last = today
+        }
+        var weeks: [[Day?]] = []
+        var weekStart = first
+        while weekStart <= last {
+            weeks.append((0..<7).map { weekday in
+                guard let date = calendar.date(byAdding: .day, value: weekday, to: weekStart),
+                      date <= last,
+                      year.map({ calendar.component(.year, from: date) == $0 }) ?? true
                 else { return nil }
                 return Day(date: date, count: perDay[date] ?? 0)
-            }
+            })
+            guard let next = calendar.date(byAdding: .day, value: 7, to: weekStart) else { break }
+            weekStart = next
+        }
+        return weeks
+    }
+
+    /// Where each month starts in a heatmap: the column holding its 1st day.
+    static func monthStarts(in weeks: [[Day?]], calendar: Calendar) -> [(column: Int, month: Date)] {
+        weeks.enumerated().compactMap { column, days in
+            days.compactMap { $0 }
+                .first { calendar.component(.day, from: $0.date) == 1 }
+                .map { (column, $0.date) }
         }
     }
 
