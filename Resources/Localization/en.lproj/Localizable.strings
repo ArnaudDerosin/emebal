@@ -27,9 +27,6 @@
 "^[%lld translation](inflect: true)" = "^[%lld translation](inflect: true)";
 
 /* StatsView.swift */
-"^[%lld translation](inflect: true), %@" = "^[%lld translation](inflect: true), %@";
-
-/* StatsView.swift */
 "About ^[%lld novel](inflect: true)" = "About ^[%lld novel](inflect: true)";
 
 /* StatsView.swift */

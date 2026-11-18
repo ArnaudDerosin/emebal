@@ -308,23 +308,51 @@ private struct BarTooltip: View {
     let period: StatsPeriod
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        ChartTooltip {
             Text("^[\(bar.count) translation](inflect: true)")
-                .font(.callout.weight(.semibold))
-            Group {
-                if period == .today {
-                    Text(bar.start, format: .dateTime.hour())
-                } else {
-                    Text(bar.start, format: .dateTime.weekday(.wide).day().month())
-                }
+        } detail: {
+            if period == .today {
+                Text(bar.start, format: .dateTime.hour())
+            } else {
+                Text(bar.start, format: .dateTime.weekday(.wide).day().month())
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// The small box that appears over a chart under the pointer.
+private struct ChartTooltip<Title: View, Detail: View>: View {
+    @ViewBuilder let title: () -> Title
+    @ViewBuilder let detail: () -> Detail
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            title()
+                .font(.callout.weight(.semibold))
+            detail()
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
         .shadow(color: .black.opacity(0.15), radius: 3, y: 1)
+        .fixedSize()
+        .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    /// Places a tooltip so its bottom center sits just above `point`, kept
+    /// within `0...width` horizontally. Use in a top-leading overlay.
+    fileprivate func tooltipPosition(above point: CGPoint, within width: CGFloat) -> some View {
+        alignmentGuide(HorizontalAlignment.leading) { size in
+            let x = min(max(point.x - size.width / 2, 0), max(width - size.width, 0))
+            return -x
+        }
+        .alignmentGuide(VerticalAlignment.top) { size in
+            size.height + 6 - point.y
+        }
     }
 }
 
@@ -333,9 +361,14 @@ private struct YearHeatmap: View {
     let stats: UsageStats
     private let cell: CGFloat = 9
     private let gap: CGFloat = 2.5
+    /// The week and weekday under the pointer.
+    @State private var hovered: (week: Int, weekday: Int)?
 
     var body: some View {
         let weeks = stats.heatmap()
+        let step = cell + gap
+        let width = CGFloat(weeks.count) * step - gap
+        let hoveredDay = hovered.flatMap { weeks[$0.week][$0.weekday] }
         VStack(alignment: .trailing, spacing: 8) {
             HStack(alignment: .top, spacing: gap) {
                 ForEach(weeks.indices, id: \.self) { week in
@@ -343,12 +376,42 @@ private struct YearHeatmap: View {
                         ForEach(0..<7, id: \.self) { weekday in
                             if let day = weeks[week][weekday] {
                                 square(level: stats.level(of: day.count))
-                                    .help(Text("^[\(day.count) translation](inflect: true), \(day.date, format: .dateTime.weekday(.wide).day().month())"))
+                                    .overlay {
+                                        if day == hoveredDay {
+                                            RoundedRectangle(cornerRadius: 2)
+                                                .strokeBorder(.primary.opacity(0.6), lineWidth: 1)
+                                        }
+                                    }
+                                    .accessibilityLabel(Text("^[\(day.count) translation](inflect: true)"))
+                                    .accessibilityValue(Text(day.date, format: .dateTime.weekday(.wide).day().month()))
                             } else {
                                 Color.clear.frame(width: cell, height: cell)
                             }
                         }
                     }
+                }
+            }
+            .onContinuousHover { phase in
+                switch phase {
+                case .active(let location):
+                    let week = Int(location.x / step)
+                    let weekday = Int(location.y / step)
+                    hovered = weeks.indices.contains(week) && (0..<7).contains(weekday) ? (week, weekday) : nil
+                case .ended:
+                    hovered = nil
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if let hovered, let day = hoveredDay {
+                    ChartTooltip {
+                        Text("^[\(day.count) translation](inflect: true)")
+                    } detail: {
+                        Text(day.date, format: .dateTime.weekday(.wide).day().month().year())
+                    }
+                    .tooltipPosition(
+                        above: CGPoint(x: CGFloat(hovered.week) * step + cell / 2, y: CGFloat(hovered.weekday) * step),
+                        within: width
+                    )
                 }
             }
             HStack(spacing: gap) {
@@ -373,20 +436,44 @@ private struct YearHeatmap: View {
 private struct LanguagesChart: View {
     let pairs: [UsageStats.LanguagePair]
     let total: Int
+    private let size: CGFloat = 120
+    private let innerRatio: CGFloat = 0.62
+    @State private var hovered: UsageStats.LanguagePair?
+    @State private var pointer: CGPoint = .zero
 
     var body: some View {
         HStack(spacing: 16) {
             Chart(pairs) { pair in
                 SectorMark(
                     angle: .value("Translations", pair.count),
-                    innerRadius: .ratio(0.62),
+                    innerRadius: .ratio(innerRatio),
                     angularInset: 1.5
                 )
                 .cornerRadius(3)
-                .foregroundStyle(colorOf(pair))
+                .foregroundStyle(colorOf(pair).opacity(hovered == nil || hovered == pair ? 1 : 0.4))
                 .accessibilityLabel(name(of: pair))
             }
-            .frame(width: 120, height: 120)
+            .frame(width: size, height: size)
+            .onContinuousHover { phase in
+                switch phase {
+                case .active(let location):
+                    pointer = location
+                    withAnimation(.easeOut(duration: 0.15)) { hovered = pair(at: location) }
+                case .ended:
+                    withAnimation(.easeOut(duration: 0.15)) { hovered = nil }
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if let hovered {
+                    ChartTooltip {
+                        Text(name(of: hovered))
+                    } detail: {
+                        Text("^[\(hovered.count) translation](inflect: true)")
+                    }
+                    // May reach over the legend, but not past the card's edge.
+                    .tooltipPosition(above: pointer, within: size + 200)
+                }
+            }
 
             // The legend, with each pair's share: the colors are never the
             // only way to tell the pairs apart.
@@ -405,11 +492,31 @@ private struct LanguagesChart: View {
                             .monospacedDigit()
                     }
                     .font(.callout)
+                    .opacity(hovered == nil || hovered == pair ? 1 : 0.45)
                 }
             }
         }
         // Centered in the card, which is as tall as Fun Facts next to it.
         .frame(maxHeight: .infinity)
+    }
+
+    /// The pair under the pointer, from its angle around the ring (starting
+    /// at the top, clockwise, like the chart); nil in the hole or outside.
+    private func pair(at point: CGPoint) -> UsageStats.LanguagePair? {
+        let radius = size / 2
+        let dx = point.x - radius
+        let dy = point.y - radius
+        let distance = (dx * dx + dy * dy).squareRoot()
+        guard distance >= radius * innerRatio, distance <= radius, total > 0 else { return nil }
+        var angle = atan2(dx, -dy)
+        if angle < 0 { angle += 2 * .pi }
+        let position = angle / (2 * .pi) * CGFloat(pairs.reduce(0) { $0 + $1.count })
+        var end = 0
+        for pair in pairs {
+            end += pair.count
+            if position < CGFloat(end) { return pair }
+        }
+        return pairs.last
     }
 
     private func colorOf(_ pair: UsageStats.LanguagePair) -> Color {
