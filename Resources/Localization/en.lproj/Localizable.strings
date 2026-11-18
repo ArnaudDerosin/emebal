@@ -251,6 +251,9 @@
 /* StatsView.swift */
 "Today" = "Today";
 
+/* StatsView.swift */
+"Total" = "Total";
+
 /* MenuPanel.swift */
 "Translate Clipboard" = "Translate Clipboard";
 

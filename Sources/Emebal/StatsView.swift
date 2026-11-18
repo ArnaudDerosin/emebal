@@ -439,7 +439,6 @@ private struct LanguagesChart: View {
     private let size: CGFloat = 120
     private let innerRatio: CGFloat = 0.62
     @State private var hovered: UsageStats.LanguagePair?
-    @State private var pointer: CGPoint = .zero
 
     var body: some View {
         HStack(spacing: 16) {
@@ -457,22 +456,32 @@ private struct LanguagesChart: View {
             .onContinuousHover { phase in
                 switch phase {
                 case .active(let location):
-                    pointer = location
                     withAnimation(.easeOut(duration: 0.15)) { hovered = pair(at: location) }
                 case .ended:
                     withAnimation(.easeOut(duration: 0.15)) { hovered = nil }
                 }
             }
-            .overlay(alignment: .topLeading) {
-                if let hovered {
-                    ChartTooltip {
-                        Text(name(of: hovered))
-                    } detail: {
-                        Text("^[\(hovered.count) translation](inflect: true)")
+            // In the ring's hole, so nothing covers the ring: the hovered
+            // pair's count and share (its legend row stays bright), or the total.
+            .overlay {
+                VStack(spacing: 0) {
+                    Text(hovered?.count ?? total, format: .number)
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .foregroundStyle(.primary)
+                        .contentTransition(.numericText(value: Double(hovered?.count ?? total)))
+                    if let hovered {
+                        Text(Double(hovered.count) / Double(max(total, 1)), format: .percent.precision(.fractionLength(0)))
+                    } else {
+                        Text("Total")
                     }
-                    // May reach over the legend, but not past the card's edge.
-                    .tooltipPosition(above: pointer, within: size + 200)
                 }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(width: size * innerRatio - 8)
+                .allowsHitTesting(false)
             }
 
             // The legend, with each pair's share: the colors are never the

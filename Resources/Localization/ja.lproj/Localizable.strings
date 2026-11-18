@@ -163,3 +163,4 @@
 "Translation Stats" = "翻訳の統計";
 "^[%lld day](inflect: true)" = "%lld 日";
 "^[%lld translation](inflect: true)" = "%lld 件の翻訳";
+"Total" = "合計";
