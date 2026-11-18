@@ -364,7 +364,7 @@ private struct BarTooltip: View {
             Text("^[\(bar.count) translation](inflect: true)")
         } detail: {
             if period == .today {
-                Text(bar.start, format: .dateTime.hour())
+                Text(bar.start, format: .dateTime.hour().minute())
             } else {
                 Text(bar.start, format: .dateTime.weekday(.wide).day().month())
             }
