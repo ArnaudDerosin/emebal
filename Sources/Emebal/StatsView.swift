@@ -502,6 +502,17 @@ private struct LanguagesChart: View {
                     }
                     .font(.callout)
                     .opacity(hovered == nil || hovered == pair ? 1 : 0.45)
+                    // Pointing at a row highlights its pair, as on the ring.
+                    .contentShape(Rectangle())
+                    .onHover { isHovering in
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            if isHovering {
+                                hovered = pair
+                            } else if hovered == pair {
+                                hovered = nil
+                            }
+                        }
+                    }
                 }
             }
         }
