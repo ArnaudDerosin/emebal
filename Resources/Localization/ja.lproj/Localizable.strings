@@ -146,7 +146,7 @@
 "Longest: ^[%lld day](inflect: true)" = "最長：%lld 日";
 "More" = "多";
 "No translations yet" = "まだ翻訳がありません";
-"Only counts and languages are kept, on this Mac. Never the text." = "記録されるのは回数と言語だけで、この Mac にのみ保存されます。テキストは保存されません。";
+"Only the number of translations and their languages are saved, on this Mac. Your text is never saved." = "保存されるのは翻訳の回数と言語だけで、この Mac にのみ保存されます。翻訳したテキストは保存されません。";
 "Other" = "その他";
 "Past Year" = "過去 1 年";
 "Period" = "期間";

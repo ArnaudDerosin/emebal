@@ -183,7 +183,7 @@
 "No translations yet" = "No translations yet";
 
 /* StatsView.swift */
-"Only counts and languages are kept, on this Mac. Never the text." = "Only counts and languages are kept, on this Mac. Never the text.";
+"Only the number of translations and their languages are saved, on this Mac. Your text is never saved." = "Only the number of translations and their languages are saved, on this Mac. Your text is never saved.";
 
 /* MenuPanel.swift */
 "Open at Login" = "Open at Login";

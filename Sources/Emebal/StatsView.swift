@@ -194,7 +194,7 @@ struct StatsView: View {
 
     private var footer: some View {
         HStack {
-            Label("Only counts and languages are kept, on this Mac. Never the text.", systemImage: "lock.fill")
+            Label("Only the number of translations and their languages are saved, on this Mac. Your text is never saved.", systemImage: "lock.fill")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Spacer()
@@ -300,21 +300,35 @@ private struct ActivityChart: View {
             .labelsHidden()
             .fixedSize()
 
-            Chart(bars) { bar in
-                BarMark(
-                    x: .value("Time", bar.start, unit: period.barUnit),
-                    y: .value("Translations", hasAppeared ? bar.count : 0),
-                    width: .ratio(0.6)
-                )
-                .foregroundStyle(chartBlue.opacity(selectedBar(in: bars) == nil || selectedBar(in: bars) == bar ? 1 : 0.4))
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4))
+            let shown = selectedBar(in: bars)
+            Chart {
+                ForEach(bars) { bar in
+                    BarMark(
+                        x: .value("Time", bar.start, unit: period.barUnit),
+                        y: .value("Translations", hasAppeared ? bar.count : 0),
+                        width: .ratio(0.6)
+                    )
+                    .foregroundStyle(chartBlue.opacity(shown == nil || shown == bar ? 1 : 0.4))
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4))
+                }
 
-                if let shown = selectedBar(in: bars), shown == bar {
-                    RuleMark(x: .value("Time", shown.start, unit: period.barUnit))
-                        .foregroundStyle(.clear)
-                        .annotation(position: .top, overflowResolution: .init(x: .fit, y: .disabled)) {
-                            BarTooltip(bar: shown, period: period)
-                        }
+                // An invisible point on top of the hovered bar, centered on
+                // it, so the tooltip sits just above that bar. After all the
+                // bars, so none is drawn over the tooltip. Above a tall bar,
+                // the tooltip goes past the chart's top rather than over it.
+                if let shown {
+                    PointMark(
+                        x: .value("Time", shown.start, unit: period.barUnit),
+                        y: .value("Translations", shown.count)
+                    )
+                    .symbolSize(0)
+                    .annotation(
+                        position: .top,
+                        spacing: 6,
+                        overflowResolution: .init(x: .fit(to: .chart), y: .disabled)
+                    ) {
+                        BarTooltip(bar: shown, period: period)
+                    }
                 }
             }
             .chartXSelection(value: $selected)
@@ -522,7 +536,7 @@ private struct LanguagesChart: View {
         HStack(spacing: 16) {
             Chart(pairs) { pair in
                 SectorMark(
-                    angle: .value("Translations", pair.count),
+                    angle: .value("Translations", Double(weight(of: pair))),
                     innerRadius: .ratio(innerRatio),
                     angularInset: 1.5
                 )
@@ -608,13 +622,20 @@ private struct LanguagesChart: View {
         guard distance >= radius * innerRatio, distance <= radius, total > 0 else { return nil }
         var angle = atan2(dx, -dy)
         if angle < 0 { angle += 2 * .pi }
-        let position = angle / (2 * .pi) * CGFloat(pairs.reduce(0) { $0 + $1.count })
-        var end = 0
+        let position = angle / (2 * .pi) * pairs.reduce(0) { $0 + weight(of: $1) }
+        var end: CGFloat = 0
         for pair in pairs {
-            end += pair.count
-            if position < CGFloat(end) { return pair }
+            end += weight(of: pair)
+            if position < end { return pair }
         }
         return pairs.last
+    }
+
+    /// A pair's size on the ring: its count, but at least 3% of the ring, so
+    /// a pair used once still shows (and can be pointed at) next to one used
+    /// hundreds of times. The percentages shown stay the real ones.
+    private func weight(of pair: UsageStats.LanguagePair) -> CGFloat {
+        max(CGFloat(pair.count), CGFloat(total) * 0.03)
     }
 
     private func colorOf(_ pair: UsageStats.LanguagePair) -> Color {
