@@ -110,8 +110,19 @@ struct StatsView: View {
                 emptyState
             } else {
                 totals(stats)
-                Card("Activity") {
-                    ActivityChart(stats: stats, period: $period, hasAppeared: hasAppeared)
+                Card(Text("Activity")) {
+                    ActivityChart(stats: stats, period: period, hasAppeared: hasAppeared)
+                } accessory: {
+                    // On the title's right, like the year switch below.
+                    Picker("Period", selection: $period.animation(.smooth)) {
+                        Text("Today").tag(StatsPeriod.today)
+                        Text("7 Days").tag(StatsPeriod.week)
+                        Text("30 Days").tag(StatsPeriod.month)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .fixedSize()
                 }
                 Card(heatmapYear.map { Text(verbatim: String($0)) } ?? Text("Past Year")) {
                     YearHeatmap(stats: stats, year: heatmapYear)
@@ -284,22 +295,13 @@ private struct StatTile: View {
 
 private struct ActivityChart: View {
     let stats: UsageStats
-    @Binding var period: StatsPeriod
+    let period: StatsPeriod
     let hasAppeared: Bool
     @State private var selected: Date?
 
     var body: some View {
         let bars = stats.bars(for: period)
         VStack(alignment: .leading, spacing: 10) {
-            Picker("Period", selection: $period.animation(.smooth)) {
-                Text("Today").tag(StatsPeriod.today)
-                Text("7 Days").tag(StatsPeriod.week)
-                Text("30 Days").tag(StatsPeriod.month)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-
             let shown = selectedBar(in: bars)
             Chart {
                 ForEach(bars) { bar in
