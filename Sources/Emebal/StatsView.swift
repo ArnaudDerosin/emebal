@@ -5,8 +5,11 @@ import SwiftUI
 /// The statistics window, opened by clicking the version number in the menu:
 /// a small Easter egg.
 @MainActor
-final class StatsWindow {
+final class StatsWindow: NSObject, NSWindowDelegate {
     private var window: NSWindow?
+    /// On until the user moves the window: SwiftUI gives the window its size
+    /// only after it's on screen, so it's centered again whenever it changes.
+    private var keepsCentered = true
 
     func show() {
         if window == nil {
@@ -25,11 +28,10 @@ final class StatsWindow {
             window.titlebarAppearsTransparent = true
             window.isReleasedWhenClosed = false
             window.contentView = hosting
-            // Size the window to the view before placing it: placed while
-            // still empty, it would grow down from there, past the screen.
-            window.setContentSize(hosting.fittingSize)
-            Self.center(window)
+            window.delegate = self
             self.window = window
+            keepsCentered = true
+            Self.center(window)
         } else if let window, let screen = window.screen {
             // Opened again: stay where the user left it, but fully on screen.
             window.setFrameOrigin(TranslationPanel.origin(keeping: window.frame, inside: screen.visibleFrame))
@@ -38,6 +40,23 @@ final class StatsWindow {
         // come to the front.
         NSApplication.shared.activate()
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Sent only when the user starts dragging the window: from then on,
+    /// their place wins.
+    func windowWillMove(_ notification: Notification) {
+        keepsCentered = false
+    }
+
+    /// The window grows down from its top-left corner when SwiftUI sizes it,
+    /// which can push it past the bottom of the screen: place it again.
+    func windowDidResize(_ notification: Notification) {
+        guard let window else { return }
+        if keepsCentered {
+            Self.center(window)
+        } else if let screen = window.screen {
+            window.setFrameOrigin(TranslationPanel.origin(keeping: window.frame, inside: screen.visibleFrame))
+        }
     }
 
     /// Centers the window on the screen under the mouse, within its usable
