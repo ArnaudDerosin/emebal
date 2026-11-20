@@ -248,6 +248,9 @@ private struct Card<Content: View, Accessory: View>: View {
                 Spacer()
                 accessory()
             }
+            // As tall with a switch as without, so every card's content
+            // starts the same distance below its title.
+            .frame(minHeight: 22)
             content()
         }
         .padding(14)
@@ -342,6 +345,9 @@ private struct ActivityChart: View {
                 }
             }
             .frame(height: 150)
+            // The top value label reaches above the chart: room for it, so
+            // the gap under the title matches the other cards.
+            .padding(.top, 6)
         }
     }
 
