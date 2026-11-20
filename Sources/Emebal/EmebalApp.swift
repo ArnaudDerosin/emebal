@@ -13,7 +13,8 @@ struct EmebalApp: App {
                 settings: settings,
                 loginItem: loginItem,
                 onTranslateClipboard: { appDelegate.translateClipboard() },
-                onShowStats: { appDelegate.showStats() }
+                onShowStats: { appDelegate.showStats() },
+                onCompose: { appDelegate.showCompose() }
             )
         } label: {
             Image(nsImage: MenuBarIcon.image)
@@ -26,6 +27,7 @@ struct EmebalApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let panel = TranslationPanel()
     private let statsWindow = StatsWindow()
+    private let composeWindow = ComposeWindow()
     private var monitor: DoubleCopyMonitor?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -52,6 +54,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showStats() {
         statsWindow.show()
+    }
+
+    func showCompose() {
+        composeWindow.show()
     }
 
     private func translate(_ text: String, trigger: TranslationTrigger) {

@@ -11,12 +11,17 @@ struct ClaudeTranslatorTests {
         #expect(prompt.hasSuffix("こんにちは"))
     }
 
-    @Test("The improvement prompt keeps the draft's language and includes the text")
-    func improvementPrompt() {
-        let draft = "PR has been sent upstream to prevent patch on our side.."
-        let prompt = ClaudeTranslator.improvementPrompt(for: draft)
-        #expect(prompt.contains("don't translate it"))
-        #expect(prompt.hasSuffix(draft))
+    @Test("The composition prompt follows the format and language, and includes the draft")
+    func compositionPrompt() {
+        let draft = "- meeting moved to fri\n- ask kenta for slides"
+        let sameLanguage = ClaudeTranslator.compositionPrompt(for: draft, format: .email, language: nil)
+        #expect(sameLanguage.contains("Write an email"))
+        #expect(sameLanguage.contains("don't translate it"))
+        #expect(sameLanguage.hasSuffix(draft))
+
+        let japanese = ClaudeTranslator.compositionPrompt(for: draft, format: .message, language: TargetLanguage(id: "ja"))
+        #expect(japanese.contains("Write a chat message"))
+        #expect(japanese.contains("Write in Japanese"))
     }
 
     @Test("Reads the answer and the plan usage from the stream-json output")

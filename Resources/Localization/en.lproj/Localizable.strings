@@ -56,6 +56,9 @@
 /* TranslationView.swift */
 "Apple · on-device" = "Apple · on-device";
 
+/* AppSettings.swift */
+"Auto" = "Auto";
+
 /* TranslationView.swift */
 "Both engines are turned off. Turn one on in the Emebal menu." = "Both engines are turned off. Turn one on in the Emebal menu.";
 
@@ -110,7 +113,16 @@
 /* MenuPanel.swift */
 "Columns" = "Columns";
 
-/* TranslationView.swift */
+/* Compose.swift */
+"Compose" = "Compose";
+
+/* MenuPanel.swift */
+"Compose…" = "Compose…";
+
+/* Compose.swift */
+"Composing…" = "Composing…";
+
+/* Compose.swift, TranslationView.swift */
 "Copy" = "Copy";
 
 /* TranslationModel.swift */
@@ -122,32 +134,32 @@
 /* TranslationView.swift */
 "Current week: %@ used, resets %@" = "Current week: %@ used, resets %@";
 
+/* AppSettings.swift */
+"Document" = "Document";
+
 /* TranslationView.swift */
 "Download…" = "Download…";
+
+/* Compose.swift */
+"Draft" = "Draft";
 
 /* TranslationView.swift */
 "Drag to show more or fewer lines" = "Drag to show more or fewer lines";
 
+/* AppSettings.swift */
+"Email" = "Email";
+
 /* MenuPanel.swift */
 "Faster translations · uses about 270 MB of memory" = "Faster translations · uses about 270 MB of memory";
+
+/* Compose.swift */
+"Format" = "Format";
 
 /* StatsView.swift */
 "Fun Facts" = "Fun Facts";
 
 /* AppSettings.swift */
 "Haiku (lighter)" = "Haiku (lighter)";
-
-/* TranslationView.swift */
-"Improve" = "Improve";
-
-/* TranslationView.swift */
-"Improved" = "Improved";
-
-/* TranslationView.swift */
-"Improved by Claude" = "Improved by Claude";
-
-/* TranslationView.swift */
-"Improving…" = "Improving…";
 
 /* TranslationView.swift */
 "Install Claude Code…" = "Install Claude Code…";
@@ -175,6 +187,9 @@
 
 /* AppSettings.swift */
 "Medium" = "Medium";
+
+/* AppSettings.swift */
+"Message" = "Message";
 
 /* StatsView.swift */
 "More" = "More";
@@ -212,6 +227,12 @@
 /* TranslationView.swift */
 "resets in %@" = "resets in %@";
 
+/* Compose.swift */
+"Result" = "Result";
+
+/* Compose.swift */
+"Same as Draft" = "Same as Draft";
+
 /* StatsView.swift */
 "Select some text, press ⌘C C, then come back here." = "Select some text, press ⌘C C, then come back here.";
 
@@ -232,6 +253,9 @@
 
 /* MenuPanel.swift */
 "Text Size" = "Text Size";
+
+/* Compose.swift */
+"The finished text appears here." = "The finished text appears here.";
 
 /* TranslationView.swift */
 "The language couldn't be detected" = "The language couldn't be detected";
@@ -272,6 +296,9 @@
 /* StatsView.swift */
 "Translations" = "Translations";
 
+/* Compose.swift */
+"Type rough notes, a list of ideas or a quick draft. Claude turns it into finished text." = "Type rough notes, a list of ideas or a quick draft. Claude turns it into finished text.";
+
 /* StatsView.swift, TranslationModel.swift */
 "Unknown language" = "Unknown language";
 
@@ -281,8 +308,14 @@
 /* TranslationView.swift */
 "Week %@" = "Week %@";
 
+/* Compose.swift */
+"What to turn the draft into. Auto lets Claude decide from the draft." = "What to turn the draft into. Auto lets Claude decide from the draft.";
+
 /* StatsView.swift */
 "When you translate the most" = "When you translate the most";
+
+/* Compose.swift */
+"Write In" = "Write In";
 
 /* StatsView.swift */
 "Year" = "Year";

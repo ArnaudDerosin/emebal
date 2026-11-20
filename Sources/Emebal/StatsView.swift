@@ -31,7 +31,7 @@ final class StatsWindow: NSObject, NSWindowDelegate {
             window.delegate = self
             self.window = window
             keepsCentered = true
-            Self.center(window)
+            window.centerOnScreenUnderMouse()
         } else if let window, let screen = window.screen {
             // Opened again: stay where the user left it, but fully on screen.
             window.setFrameOrigin(TranslationPanel.origin(keeping: window.frame, inside: screen.visibleFrame))
@@ -53,23 +53,10 @@ final class StatsWindow: NSObject, NSWindowDelegate {
     func windowDidResize(_ notification: Notification) {
         guard let window else { return }
         if keepsCentered {
-            Self.center(window)
+            window.centerOnScreenUnderMouse()
         } else if let screen = window.screen {
             window.setFrameOrigin(TranslationPanel.origin(keeping: window.frame, inside: screen.visibleFrame))
         }
-    }
-
-    /// Centers the window on the screen under the mouse, within its usable
-    /// area (without the menu bar and the Dock). When the screen is too
-    /// short, the top wins, so the window can still be moved.
-    private static func center(_ window: NSWindow) {
-        let mouse = NSEvent.mouseLocation
-        guard let visible = (NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main)?
-            .visibleFrame
-        else { return }
-        var frame = window.frame
-        frame.origin = NSPoint(x: visible.midX - frame.width / 2, y: visible.midY - frame.height / 2)
-        window.setFrameOrigin(TranslationPanel.origin(keeping: frame, inside: visible))
     }
 }
 
