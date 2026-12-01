@@ -13,7 +13,7 @@ enum Romaji {
     static func of(_ text: String) -> String? {
         let words = mergingCode(tokens(of: text))
         guard words.contains(where: \.isJapanese) else { return nil }
-        return capitalizingSentences(join(words))
+        return join(words)
     }
 
     // MARK: Words
@@ -92,11 +92,18 @@ enum Romaji {
         var isDoubling = false
         /// Before the next word: a space, or a line break kept from the text.
         var pendingSeparator: String?
+        /// A capital for the next Japanese word, as Google Translate does.
+        /// Code and English keep their case: "sendEvent", "session.ts".
+        var startsSentence = true
+        /// After a number: the next word counts something ("回", "行").
+        var followsNumber = false
+        var previousCounts = false
 
         for token in tokens {
             if token.isSpace {
                 if token.surface.contains(where: \.isNewline) {
                     pendingSeparator = String(token.surface.filter(\.isNewline))
+                    startsSentence = true
                 } else if pendingSeparator == nil {
                     pendingSeparator = " "
                 }
@@ -111,14 +118,24 @@ enum Romaji {
                 } else {
                     result += punctuation.text
                     pendingSeparator = punctuation.spaceAfter ? nil : ""
+                    if punctuation.text.contains(where: { ".!?".contains($0) }) { startsSentence = true }
                 }
                 previous = nil
                 isDoubling = false
+                followsNumber = false
+                previousCounts = false
                 continue
             }
 
             var word = romanize(token)
-            let isEnding = token.isJapanese && previous.map { joins(token, after: $0, previousWasEnding: previousWasEnding) } ?? false
+            let counts = followsNumber && token.hasKanji && token.surface.count == 1
+            let isEnding = token.isJapanese && (
+                // "二回" is "nikai", but "42行" stays "42 gyō".
+                (counts && previous.map(isNumber) == true)
+                    // "三回目", "42行目": the ordinal 目 joins its counter.
+                    || (token.surface == "目" && previousCounts)
+                    || previous.map { joins(token, after: $0, previousWasEnding: previousWasEnding) } ?? false
+            )
             if isDoubling {
                 word = doublingFirstConsonant(of: word)
             }
@@ -130,7 +147,14 @@ enum Romaji {
             // A small っ at the end doubles the next word's consonant instead.
             isDoubling = token.isJapanese && word.hasSuffix("~tsu")
             if isDoubling { word.removeLast(4) }
-            result += tidy(word)
+            word = tidy(word)
+            if startsSentence && token.isJapanese && !isEnding, let first = word.first {
+                word = first.uppercased() + word.dropFirst()
+            }
+            startsSentence = false
+            result += word
+            followsNumber = isNumber(token)
+            previousCounts = counts
 
             previousWasEnding = isEnding
             previous = token.isJapanese ? token : nil
@@ -142,7 +166,8 @@ enum Romaji {
         if suffixes.contains(token.surface) { return true }
         // The polite prefix: "お金" is "okane".
         if previous.surface == "お" || previous.surface == "ご" { return true }
-        let isVerb = previous.hasKanji || previousWasEnding
+        // し, さ, せ: forms of する, as in "追加した".
+        let isVerb = previous.hasKanji || previousWasEnding || ["し", "さ", "せ"].contains(previous.surface)
         if inflections.contains(token.surface) { return isVerb }
         // "読んで", "飛んだ": で and だ after ん, but "学校で" stays apart.
         if token.surface == "で" || token.surface == "だ" { return isVerb && previous.surface.hasSuffix("ん") }
@@ -174,7 +199,8 @@ enum Romaji {
             let keepsLast = token.surface.hasSuffix("う")
             var body = keepsLast ? String(reading.dropLast(2)) : reading
             let tail = keepsLast ? String(reading.suffix(2)) : ""
-            body = body.replacingOccurrences(of: "ou", with: "ō").replacingOccurrences(of: "uu", with: "ū")
+            body = body.replacingOccurrences(of: "ou", with: "ō").replacingOccurrences(of: "oo", with: "ō")
+                .replacingOccurrences(of: "uu", with: "ū")
             reading = body + tail
         }
         return reading
@@ -235,30 +261,12 @@ enum Romaji {
         }
     }
 
-    /// A capital at the start of each sentence, as Google Translate does.
-    private static func capitalizingSentences(_ text: String) -> String {
-        var result = ""
-        var startsSentence = true
-        let characters = Array(text)
-        for (index, character) in characters.enumerated() {
-            if startsSentence, character.isLetter {
-                // "iOS", "iPhone": already capitalized as they should be.
-                let next = index + 1 < characters.count ? characters[index + 1] : " "
-                result += next.isUppercase ? String(character) : character.uppercased()
-                startsSentence = false
-                continue
-            }
-            result.append(character)
-            if ".!?".contains(character) || character.isNewline {
-                startsSentence = true
-            } else if !character.isWhitespace && character != "\"" && character != "(" {
-                startsSentence = false
-            }
-        }
-        return result
-    }
-
     // MARK: Characters
+
+    /// "42", "４２", "二", "三十".
+    private static func isNumber(_ token: Token) -> Bool {
+        !token.surface.isEmpty && token.surface.allSatisfy { $0.isNumber || "〇一二三四五六七八九十百千万億".contains($0) }
+    }
 
     private static func isJapanese(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.value {
