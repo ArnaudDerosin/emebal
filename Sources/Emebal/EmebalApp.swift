@@ -9,9 +9,12 @@ struct EmebalApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuPanel(settings: settings, loginItem: loginItem) {
-                appDelegate.translateClipboard()
-            }
+            MenuPanel(
+                settings: settings,
+                loginItem: loginItem,
+                onTranslateClipboard: { appDelegate.translateClipboard() },
+                onShowStats: { appDelegate.showStats() }
+            )
         } label: {
             Image(nsImage: MenuBarIcon.image)
         }
@@ -22,11 +25,12 @@ struct EmebalApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let panel = TranslationPanel()
+    private let statsWindow = StatsWindow()
     private var monitor: DoubleCopyMonitor?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let monitor = DoubleCopyMonitor { [weak self] text in
-            self?.translate(text)
+            self?.translate(text, trigger: .shortcut)
         }
         monitor.start()
         self.monitor = monitor
@@ -43,10 +47,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .trimmingCharacters(in: .whitespacesAndNewlines),
             !text.isEmpty
         else { return }
-        translate(text)
+        translate(text, trigger: .menu)
     }
 
-    private func translate(_ text: String) {
-        panel.show(text: text, settings: AppSettings.shared)
+    func showStats() {
+        statsWindow.show()
+    }
+
+    private func translate(_ text: String, trigger: TranslationTrigger) {
+        let model = panel.show(text: text, settings: AppSettings.shared)
+        UsageLog.shared.record(UsageEntry(
+            text: text,
+            source: model.sourceLanguage,
+            target: model.target,
+            trigger: trigger
+        ))
     }
 }

@@ -11,6 +11,33 @@
 /* TranslationView.swift */
 "%@ · Detected" = "%@ · Detected";
 
+/* StatsView.swift */
+"%@ → %@" = "%@ → %@";
+
+/* StatsView.swift */
+"30 Days" = "30 Days";
+
+/* StatsView.swift */
+"7 Days" = "7 Days";
+
+/* StatsView.swift */
+"^[%lld day](inflect: true)" = "^[%lld day](inflect: true)";
+
+/* StatsView.swift */
+"^[%lld translation](inflect: true)" = "^[%lld translation](inflect: true)";
+
+/* StatsView.swift */
+"About ^[%lld novel](inflect: true)" = "About ^[%lld novel](inflect: true)";
+
+/* StatsView.swift */
+"About ^[%lld page](inflect: true)" = "About ^[%lld page](inflect: true)";
+
+/* StatsView.swift */
+"Activity" = "Activity";
+
+/* StatsView.swift */
+"All Time" = "All Time";
+
 /* MenuPanel.swift */
 "Allow Accessibility to Use ⌘C C…" = "Allow Accessibility to Use ⌘C C…";
 
@@ -32,8 +59,14 @@
 /* TranslationView.swift */
 "Both engines are turned off. Turn one on in the Emebal menu." = "Both engines are turned off. Turn one on in the Emebal menu.";
 
+/* StatsView.swift */
+"Busiest Hour" = "Busiest Hour";
+
 /* TranslationView.swift */
 "Change the language to translate into" = "Change the language to translate into";
+
+/* StatsView.swift */
+"Characters Translated" = "Characters Translated";
 
 /* MenuPanel.swift, TranslationView.swift */
 "Claude" = "Claude";
@@ -58,6 +91,15 @@
 
 /* ClaudeTranslator.swift */
 "Claude took too long to answer. Try again." = "Claude took too long to answer. Try again.";
+
+/* StatsView.swift */
+"Clear all statistics?" = "Clear all statistics?";
+
+/* StatsView.swift */
+"Clear Statistics" = "Clear Statistics";
+
+/* StatsView.swift */
+"Clear Statistics…" = "Clear Statistics…";
 
 /* TranslationView.swift */
 "Close (Esc)" = "Close (Esc)";
@@ -89,6 +131,9 @@
 /* MenuPanel.swift */
 "Faster translations · uses about 270 MB of memory" = "Faster translations · uses about 270 MB of memory";
 
+/* StatsView.swift */
+"Fun Facts" = "Fun Facts";
+
 /* AppSettings.swift */
 "Haiku (lighter)" = "Haiku (lighter)";
 
@@ -113,11 +158,32 @@
 /* TranslationView.swift */
 "Language detected automatically" = "Language detected automatically";
 
+/* StatsView.swift */
+"Languages" = "Languages";
+
 /* AppSettings.swift */
 "Large" = "Large";
 
+/* StatsView.swift */
+"Less" = "Less";
+
+/* StatsView.swift */
+"Less than a page so far" = "Less than a page so far";
+
+/* StatsView.swift */
+"Longest: ^[%lld day](inflect: true)" = "Longest: ^[%lld day](inflect: true)";
+
 /* AppSettings.swift */
 "Medium" = "Medium";
+
+/* StatsView.swift */
+"More" = "More";
+
+/* StatsView.swift */
+"No translations yet" = "No translations yet";
+
+/* StatsView.swift */
+"Only the number of translations and their languages are saved, on this Mac. Your text is never saved." = "Only the number of translations and their languages are saved, on this Mac. Your text is never saved.";
 
 /* MenuPanel.swift */
 "Open at Login" = "Open at Login";
@@ -128,8 +194,17 @@
 /* MenuPanel.swift, TranslationView.swift */
 "Original" = "Original";
 
+/* StatsView.swift */
+"Other" = "Other";
+
 /* MenuPanel.swift */
 "Panel" = "Panel";
+
+/* StatsView.swift */
+"Past Year" = "Past Year";
+
+/* StatsView.swift */
+"Period" = "Period";
 
 /* MenuPanel.swift */
 "Quit Emebal" = "Quit Emebal";
@@ -137,8 +212,14 @@
 /* TranslationView.swift */
 "resets in %@" = "resets in %@";
 
+/* StatsView.swift */
+"Select some text, press ⌘C C, then come back here." = "Select some text, press ⌘C C, then come back here.";
+
 /* TranslationView.swift */
 "Session %@" = "Session %@";
+
+/* StatsView.swift */
+"Since %@" = "Since %@";
 
 /* AppSettings.swift */
 "Small" = "Small";
@@ -146,11 +227,32 @@
 /* AppSettings.swift */
 "Sonnet (most natural)" = "Sonnet (most natural)";
 
+/* StatsView.swift */
+"Streak" = "Streak";
+
 /* MenuPanel.swift */
 "Text Size" = "Text Size";
 
 /* TranslationView.swift */
 "The language couldn't be detected" = "The language couldn't be detected";
+
+/* StatsView.swift */
+"This can't be undone." = "This can't be undone.";
+
+/* StatsView.swift */
+"This Month" = "This Month";
+
+/* StatsView.swift */
+"This Week" = "This Week";
+
+/* StatsView.swift */
+"Time" = "Time";
+
+/* StatsView.swift */
+"Today" = "Today";
+
+/* StatsView.swift */
+"Total" = "Total";
 
 /* MenuPanel.swift */
 "Translate Clipboard" = "Translate Clipboard";
@@ -164,7 +266,13 @@
 /* MenuPanel.swift */
 "Translation" = "Translation";
 
-/* TranslationModel.swift */
+/* StatsView.swift */
+"Translation Stats" = "Translation Stats";
+
+/* StatsView.swift */
+"Translations" = "Translations";
+
+/* StatsView.swift, TranslationModel.swift */
 "Unknown language" = "Unknown language";
 
 /* MenuPanel.swift */
@@ -172,6 +280,12 @@
 
 /* TranslationView.swift */
 "Week %@" = "Week %@";
+
+/* StatsView.swift */
+"When you translate the most" = "When you translate the most";
+
+/* StatsView.swift */
+"Year" = "Year";
 
 /* TranslationView.swift */
 "Your Claude plan usage, as of the last translation." = "Your Claude plan usage, as of the last translation.";

@@ -125,3 +125,43 @@
 "Improving…" = "改善中…";
 
 "Drag to show more or fewer lines" = "ドラッグして表示する行数を調整";
+
+/* StatsView.swift: the statistics window, opened by clicking the version number */
+"%@ → %@" = "%1$@ → %2$@";
+"30 Days" = "30日間";
+"7 Days" = "7日間";
+"About ^[%lld novel](inflect: true)" = "小説 約 %lld 冊分";
+"About ^[%lld page](inflect: true)" = "約 %lld ページ分";
+"Activity" = "アクティビティ";
+"All Time" = "これまで";
+"Busiest Hour" = "いちばん多い時間帯";
+"Characters Translated" = "翻訳した文字数";
+"Clear Statistics" = "統計情報を消去";
+"Clear Statistics…" = "統計情報を消去…";
+"Clear all statistics?" = "すべての統計情報を消去しますか？";
+"Fun Facts" = "ちょっとした記録";
+"Languages" = "言語";
+"Less" = "少";
+"Less than a page so far" = "まだ 1 ページ未満";
+"Longest: ^[%lld day](inflect: true)" = "最長：%lld 日";
+"More" = "多";
+"No translations yet" = "まだ翻訳がありません";
+"Only the number of translations and their languages are saved, on this Mac. Your text is never saved." = "保存されるのは翻訳の回数と言語だけで、この Mac にのみ保存されます。翻訳したテキストは保存されません。";
+"Other" = "その他";
+"Past Year" = "過去 1 年";
+"Period" = "期間";
+"Select some text, press ⌘C C, then come back here." = "テキストを選択して ⌘C C を押してから、またここを開いてください。";
+"Since %@" = "%@ から";
+"Streak" = "連続記録";
+"This Month" = "今月";
+"This Week" = "今週";
+"This can't be undone." = "この操作は取り消せません。";
+"Time" = "時間";
+"Today" = "今日";
+"Translations" = "翻訳数";
+"When you translate the most" = "いちばんよく翻訳する時間";
+"Translation Stats" = "翻訳の統計";
+"^[%lld day](inflect: true)" = "%lld 日";
+"^[%lld translation](inflect: true)" = "%lld 件の翻訳";
+"Total" = "合計";
+"Year" = "年";
