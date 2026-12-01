@@ -8,25 +8,26 @@ All notable changes to Emebal are listed here. The format follows
 
 ### Added
 
-- A little secret: click the version number at the top of the menu to see
-  your translation statistics. How many translations today, this week and
-  this month, a chart by day, a year of activity at a glance (and earlier
-  years too), your most used languages, your streak, your busiest hour and
-  how much text you've translated. Only counts and languages are kept, on your Mac, never the text,
-  and you can clear them at any time.
 - **Compose…** in the menu: type rough notes, a list of ideas or a quick
   draft, press Compose (⌘↩), and Claude writes the finished text. Choose the
-  format (Auto, Email, Message or Document) and the language to write in, for
-  example a Japanese draft into an English email. Polish only improves the
-  wording and keeps your text's form, so a list stays a list. Names, numbers and dates
-  are kept, nothing is made up, and missing details become placeholders like
-  [name]. The draft stays while Emebal runs, so closing the window loses
-  nothing.
+  format (Auto, Polish, Email, Message or Document) and the language to write
+  in, for example a Japanese draft into an English email. Polish only improves
+  the wording and keeps your text's form, so a list stays a list. Names,
+  numbers and dates are kept, nothing is made up, and missing details become
+  placeholders like [name]. The draft stays while Emebal runs, so closing the
+  window loses nothing.
+- **Statistics:** click the version number at the top of the menu to see your
+  translations today, this week and this month, a chart by day, a heatmap of
+  the year (and of earlier years), your most used languages, your streak,
+  your busiest hour and how much text you've translated. Only the number of
+  translations and their languages are saved, on this Mac. Your text is never
+  saved, and you can clear the statistics at any time.
 
 ### Changed
 
 - The Improve button under the original text is gone: Compose replaces it,
-  with more options. To polish your own text, paste it into Compose.
+  with more options. To improve your own text, paste it into Compose and
+  choose Polish.
 
 ### Fixed
 
