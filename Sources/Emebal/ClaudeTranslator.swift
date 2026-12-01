@@ -288,7 +288,9 @@ enum ClaudeTranslator {
     static func compositionPrompt(for draft: String, format: ComposeFormat, language: TargetLanguage?) -> String {
         let formatRule = switch format {
         case .auto:
-            "Work out from the draft what it's meant to become (an email, a chat message, a document, a post, notes…) and write that. If it's already a finished text, polish it and keep its form."
+            "Work out from the draft what it's meant to become (an email, a chat message, a document, a post, notes…) and write that. If it's already a finished text or a list, polish it and keep its form. Don't add a title, headings or bold labels the draft doesn't have, unless it's meant to become a document."
+        case .polish:
+            "Only improve the wording: fix grammar, spelling and awkward phrasing so it reads naturally, as a person would write it. Keep the draft's form exactly: the same lines, list items and order, with no title, headings, bold labels, greeting or closing added. Keep it about as short as the draft: don't expand, explain or add detail."
         case .email:
             "Write an email: a subject line first, then a greeting, a clear body and a closing, with the conventions of the output language (for example, Japanese business emails)."
         case .message:
@@ -310,7 +312,7 @@ enum ClaudeTranslator {
         Don't invent anything: only where the draft doesn't give something needed (a greeting's name, \
         a date), put a short placeholder in square brackets, like [name].
         - Use the tone the draft suggests (casual, polite, formal); when it's unclear, friendly and professional.
-        - Write full, natural sentences, as a fluent native speaker would, with correct grammar and spelling.
+        - Write natural sentences, as a fluent native speaker would, with correct grammar and spelling.
         - Leave code, identifiers, file paths, URLs and product names exactly as they are.
 
         Output only the finished text: no notes, no quotes, no explanations, no code fences.

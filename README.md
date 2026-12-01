@@ -83,6 +83,7 @@ small panel, right where you're working.
   ideas or a quick draft, and press **Compose** (⌘↩): Claude writes the
   finished text. Pick the format (Auto, Email, Message, Document) and the
   language to write in, for example a Japanese draft into an English email.
+  Or choose Polish to only improve the wording and keep your text's form.
   Names, numbers and dates are kept, and nothing is made up: missing details
   become placeholders like [name].
 - **Romaji.** Japanese originals show their reading in romaji underneath,

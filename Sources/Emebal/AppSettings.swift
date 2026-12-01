@@ -44,6 +44,8 @@ enum ClaudeModel: String, CaseIterable, Identifiable, Sendable {
 enum ComposeFormat: String, CaseIterable, Identifiable, Sendable {
     /// Claude works it out from the draft.
     case auto
+    /// Only better wording: the draft keeps its form and length.
+    case polish
     case email
     case message
     case document
@@ -53,6 +55,7 @@ enum ComposeFormat: String, CaseIterable, Identifiable, Sendable {
     var displayName: String {
         switch self {
         case .auto: String(localized: "Auto")
+        case .polish: String(localized: "Polish")
         case .email: String(localized: "Email")
         case .message: String(localized: "Message")
         case .document: String(localized: "Document")

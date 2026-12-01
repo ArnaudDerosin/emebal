@@ -221,6 +221,9 @@
 /* StatsView.swift */
 "Period" = "Period";
 
+/* AppSettings.swift */
+"Polish" = "Polish";
+
 /* MenuPanel.swift */
 "Quit Emebal" = "Quit Emebal";
 
@@ -309,7 +312,7 @@
 "Week %@" = "Week %@";
 
 /* Compose.swift */
-"What to turn the draft into. Auto lets Claude decide from the draft." = "What to turn the draft into. Auto lets Claude decide from the draft.";
+"What to turn the draft into. Auto lets Claude decide from the draft; Polish only improves the wording." = "What to turn the draft into. Auto lets Claude decide from the draft; Polish only improves the wording.";
 
 /* StatsView.swift */
 "When you translate the most" = "When you translate the most";

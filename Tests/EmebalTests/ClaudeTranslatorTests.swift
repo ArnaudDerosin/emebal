@@ -22,6 +22,10 @@ struct ClaudeTranslatorTests {
         let japanese = ClaudeTranslator.compositionPrompt(for: draft, format: .message, language: TargetLanguage(id: "ja"))
         #expect(japanese.contains("Write a chat message"))
         #expect(japanese.contains("Write in Japanese"))
+
+        let polish = ClaudeTranslator.compositionPrompt(for: draft, format: .polish, language: nil)
+        #expect(polish.contains("Only improve the wording"))
+        #expect(!polish.contains("Write an email"))
     }
 
     @Test("Reads the answer and the plan usage from the stream-json output")

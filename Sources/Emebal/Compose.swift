@@ -163,7 +163,7 @@ struct ComposeView: View {
                 }
                 .pickerStyle(.segmented)
                 .fixedSize()
-                .help("What to turn the draft into. Auto lets Claude decide from the draft.")
+                .help("What to turn the draft into. Auto lets Claude decide from the draft; Polish only improves the wording.")
                 Spacer()
                 Picker("Write In", selection: $settings.composeLanguageID) {
                     Text("Same as Draft").tag("")

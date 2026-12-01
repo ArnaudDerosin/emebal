@@ -17,7 +17,8 @@ All notable changes to Emebal are listed here. The format follows
 - **Compose…** in the menu: type rough notes, a list of ideas or a quick
   draft, press Compose (⌘↩), and Claude writes the finished text. Choose the
   format (Auto, Email, Message or Document) and the language to write in, for
-  example a Japanese draft into an English email. Names, numbers and dates
+  example a Japanese draft into an English email. Polish only improves the
+  wording and keeps your text's form, so a list stays a list. Names, numbers and dates
   are kept, nothing is made up, and missing details become placeholders like
   [name]. The draft stays while Emebal runs, so closing the window loses
   nothing.
