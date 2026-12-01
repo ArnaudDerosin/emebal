@@ -9,31 +9,31 @@
 /* A language's name in the app's language, then its own name. */
 "%@ (%@)" = "%1$@ (%2$@)";
 
-"Allow Accessibility to Use ⌘C C…" = "⌘C C を使うためにアクセシビリティを許可…";
+"Allow Accessibility to Use ⌘C C…" = "⌘C Cを使うためにアクセシビリティを許可…";
 
-"Apple can't translate %@ to %@." = "Apple の翻訳では、%1$@から%2$@には翻訳できません。";
+"Apple can't translate %@ to %@." = "Appleの翻訳では、%1$@から%2$@には翻訳できません。";
 
-"Apple needs to download %@ → %@ once to translate on this Mac." = "この Mac で翻訳するには、%1$@ → %2$@ の言語データを一度ダウンロードする必要があります。";
+"Apple needs to download %@ → %@ once to translate on this Mac." = "このMacで翻訳するには、%1$@ → %2$@の言語データを一度ダウンロードする必要があります。";
 
-"Apple Translation" = "Apple の翻訳";
+"Apple Translation" = "Appleの翻訳";
 
-"Apple Translation isn't available." = "Apple の翻訳を利用できません。";
+"Apple Translation isn't available." = "Appleの翻訳を利用できません。";
 
 "Apple · on-device" = "Apple・オンデバイス";
 
-"Both engines are turned off. Turn one on in the Emebal menu." = "翻訳エンジンがどちらもオフになっています。Emebal のメニューでどちらかをオンにしてください。";
+"Both engines are turned off. Turn one on in the Emebal menu." = "翻訳エンジンがどちらもオフになっています。Emebalのメニューでどちらかをオンにしてください。";
 
 "Change the language to translate into" = "翻訳先の言語を変更";
 
 "Claude" = "Claude";
 
-"Claude Code failed." = "Claude Code でエラーが発生しました。";
+"Claude Code failed." = "Claude Codeでエラーが発生しました。";
 
-"Claude Code not found. Install it and sign in, or turn Claude off in the menu." = "Claude Code が見つかりません。インストールしてサインインするか、メニューで Claude をオフにしてください。";
+"Claude Code not found. Install it and sign in, or turn Claude off in the menu." = "Claude Codeが見つかりません。インストールしてサインインするか、メニューでClaudeをオフにしてください。";
 
-"Claude Model" = "Claude のモデル";
+"Claude Model" = "Claudeのモデル";
 
-"Close (Esc)" = "閉じる (Esc)";
+"Close (Esc)" = "閉じる（Esc）";
 
 "Close When Clicking Outside" = "外側をクリックしたら閉じる";
 
@@ -41,9 +41,9 @@
 
 "Couldn't detect the language of this text." = "このテキストの言語を判別できませんでした。";
 
-"Current session: %@ used, resets %@" = "現在のセッション：%1$@ 使用済み、%2$@ にリセット";
+"Current session: %@ used, resets %@" = "現在のセッション：%1$@使用済み、%2$@にリセット";
 
-"Current week: %@ used, resets %@" = "今週：%1$@ 使用済み、%2$@ にリセット";
+"Current week: %@ used, resets %@" = "今週：%1$@使用済み、%2$@にリセット";
 
 "Download…" = "ダウンロード…";
 
@@ -55,9 +55,9 @@
 
 "Original" = "原文";
 
-"Quit Emebal" = "Emebal を終了";
+"Quit Emebal" = "Emebalを終了";
 
-"Session %@" = "セッション %@";
+"Session %@" = "セッション%@";
 
 /* Section title in the menu-bar panel: which columns the translation panel shows. */
 "Columns" = "表示する列";
@@ -74,11 +74,11 @@
 
 "Unknown language" = "不明な言語";
 
-"Version %@" = "バージョン %@";
+"Version %@" = "バージョン%@";
 
-"Week %@" = "今週 %@";
+"Week %@" = "今週%@";
 
-"Your Claude plan usage, as of the last translation." = "前回の翻訳時点での Claude プランの使用状況";
+"Your Claude plan usage, as of the last translation." = "前回の翻訳時点でのClaudeプランの使用状況";
 
 "resets in %@" = "あと%@でリセット";
 
@@ -96,22 +96,22 @@
 /* Section title in the menu-bar panel: settings of the translation panel. */
 "Panel" = "パネル";
 
-"Claude Code isn't signed in." = "Claude Code にサインインしていません。";
+"Claude Code isn't signed in." = "Claude Codeにサインインしていません。";
 
-"Claude Code isn't installed. Emebal uses it for Claude translations: install it, sign in once, then translate again." = "Claude Code がインストールされていません。Emebal は Claude の翻訳に Claude Code を使います。インストールして一度サインインしてから、もう一度翻訳してください。";
+"Claude Code isn't installed. Emebal uses it for Claude translations: install it, sign in once, then translate again." = "Claude Codeがインストールされていません。EmebalはClaudeの翻訳にClaude Codeを使います。インストールして一度サインインしてから、もう一度翻訳してください。";
 
-"Install Claude Code…" = "Claude Code をインストール…";
+"Install Claude Code…" = "Claude Codeをインストール…";
 
-"Claude Code isn't signed in. In Terminal, run `claude` and sign in, then translate again." = "Claude Code にサインインしていません。ターミナルで `claude` を実行してサインインしてから、もう一度翻訳してください。";
+"Claude Code isn't signed in. In Terminal, run `claude` and sign in, then translate again." = "Claude Codeにサインインしていません。ターミナルで`claude`を実行してサインインしてから、もう一度翻訳してください。";
 
 "Open Terminal" = "ターミナルを開く";
 
-"Claude took too long to answer. Try again." = "Claude の応答に時間がかかりすぎました。もう一度お試しください。";
+"Claude took too long to answer. Try again." = "Claudeの応答に時間がかかりすぎました。もう一度お試しください。";
 
-"Keep Claude Ready" = "Claude を待機させておく";
+"Keep Claude Ready" = "Claudeを待機させておく";
 
 /* Under Keep Claude Ready in the menu: what it does and what it costs. */
-"Faster translations · uses about 270 MB of memory" = "翻訳が速くなります・約 270 MB のメモリを使用";
+"Faster translations · uses about 270 MB of memory" = "翻訳が速くなります・約270 MBのメモリを使用";
 
 
 
@@ -123,8 +123,8 @@
 "%@ → %@" = "%1$@ → %2$@";
 "30 Days" = "30日間";
 "7 Days" = "7日間";
-"About ^[%lld novel](inflect: true)" = "小説 約 %lld 冊分";
-"About ^[%lld page](inflect: true)" = "約 %lld ページ分";
+"About ^[%lld novel](inflect: true)" = "小説 約%lld冊分";
+"About ^[%lld page](inflect: true)" = "約%lldページ分";
 "Activity" = "アクティビティ";
 "All Time" = "これまで";
 "Busiest Hour" = "いちばん多い時間帯";
@@ -135,16 +135,16 @@
 "Fun Facts" = "ちょっとした記録";
 "Languages" = "言語";
 "Less" = "少";
-"Less than a page so far" = "まだ 1 ページ未満";
-"Longest: ^[%lld day](inflect: true)" = "最長：%lld 日";
+"Less than a page so far" = "まだ1ページ未満";
+"Longest: ^[%lld day](inflect: true)" = "最長：%lld日";
 "More" = "多";
 "No translations yet" = "まだ翻訳がありません";
-"Only the number of translations and their languages are saved, on this Mac. Your text is never saved." = "保存されるのは翻訳の回数と言語だけで、この Mac にのみ保存されます。翻訳したテキストは保存されません。";
+"Only the number of translations and their languages are saved, on this Mac. Your text is never saved." = "保存されるのは翻訳の回数と言語だけで、このMacにのみ保存されます。翻訳したテキストは保存されません。";
 "Other" = "その他";
-"Past Year" = "過去 1 年";
+"Past Year" = "過去1年";
 "Period" = "期間";
-"Select some text, press ⌘C C, then come back here." = "テキストを選択して ⌘C C を押してから、またここを開いてください。";
-"Since %@" = "%@ から";
+"Select some text, press ⌘C C, then come back here." = "テキストを選択して⌘C Cを押してから、またここを開いてください。";
+"Since %@" = "%@から";
 "Streak" = "連続記録";
 "This Month" = "今月";
 "This Week" = "今週";
@@ -154,8 +154,8 @@
 "Translations" = "翻訳数";
 "When you translate the most" = "いちばんよく翻訳する時間";
 "Translation Stats" = "翻訳の統計";
-"^[%lld day](inflect: true)" = "%lld 日";
-"^[%lld translation](inflect: true)" = "%lld 件の翻訳";
+"^[%lld day](inflect: true)" = "%lld日";
+"^[%lld translation](inflect: true)" = "%lld件の翻訳";
 "Total" = "合計";
 "Year" = "年";
 
@@ -173,5 +173,5 @@
 "Write In" = "出力言語";
 "Same as Draft" = "下書きと同じ";
 "The finished text appears here." = "完成した文章がここに表示されます。";
-"Type rough notes, a list of ideas or a quick draft. Claude turns it into finished text." = "メモやアイデアの箇条書き、簡単な下書きを入力してください。Claude が完成した文章に仕上げます。";
-"What to turn the draft into. Auto lets Claude decide from the draft; Polish only improves the wording." = "下書きから作成する文章の形式。「自動」では Claude が下書きから判断し、「推敲」では言い回しだけを整えます。";
+"Type rough notes, a list of ideas or a quick draft. Claude turns it into finished text." = "メモやアイデアの箇条書き、簡単な下書きを入力してください。Claudeが完成した文章に仕上げます。";
+"What to turn the draft into. Auto lets Claude decide from the draft; Polish only improves the wording." = "下書きから作成する文章の形式。「自動」ではClaudeが下書きから判断し、「推敲」では言い回しだけを整えます。";
