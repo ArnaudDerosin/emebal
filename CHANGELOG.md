@@ -28,6 +28,10 @@ All notable changes to Emebal are listed here. The format follows
 - The Improve button under the original text is gone: Compose replaces it,
   with more options. To polish your own text, paste it into Compose.
 
+### Fixed
+
+- Opening Emebal while it's already running no longer starts a second copy.
+
 ## [0.5.0] - 2026-11-16
 
 ### Added

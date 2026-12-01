@@ -45,9 +45,9 @@ if [ "$INSTALL" = true ]; then
   # Quit the running copy, then move (not copy) the app, so /Applications holds
   # the only one: two copies with the same bundle ID confuse macOS about which
   # one is Emebal, for example which icon System Settings shows.
-  if pgrep -xq Emebal; then
+  if pgrep -xq -u "$USER" Emebal; then
     osascript -e 'quit app id "io.github.arnaudderosin.emebal"' || true
-    while pgrep -xq Emebal; do sleep 0.2; done
+    while pgrep -xq -u "$USER" Emebal; do sleep 0.2; done
   fi
   rm -rf /Applications/Emebal.app
   mv "$APP" /Applications/Emebal.app

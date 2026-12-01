@@ -240,6 +240,21 @@ EMEBAL_SIGN_IDENTITY="Emebal Local Signing" ./scripts/build-app.sh --install
 
 </details>
 
+### Troubleshooting
+
+**No Emebal icon in the menu bar:** Emebal has no window, only a menu-bar
+icon. If you don't see it, turn Emebal on in
+**System Settings → Menu Bar → Allow in the Menu Bar**. On a Mac with a notch,
+the icon can also be hidden behind the notch when the menu bar is full.
+
+**Emebal doesn't start (no icon, ⌘C C does nothing):** macOS checks every app
+before opening it, and this check can occasionally get stuck. Restart your
+Mac, or run this in Terminal, then open Emebal again:
+
+```sh
+sudo killall syspolicyd
+```
+
 ### Tests
 
 ```sh
