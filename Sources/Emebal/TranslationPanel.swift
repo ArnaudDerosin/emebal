@@ -24,7 +24,8 @@ final class TranslationPanel: NSObject, NSWindowDelegate {
     private var layout: PanelLayout?
     private var clickOutsideMonitor: Any?
 
-    func show(text: String, settings: AppSettings) {
+    @discardableResult
+    func show(text: String, settings: AppSettings) -> TranslationModel {
         // A new translation replaces the open one in the same place, so a
         // panel the user moved aside stays where they put it, and keeps the
         // size they gave it.
@@ -104,6 +105,7 @@ final class TranslationPanel: NSObject, NSWindowDelegate {
                 }
             }
         }
+        return model
     }
 
     func close() {
@@ -219,3 +221,17 @@ final class TranslationPanel: NSObject, NSWindowDelegate {
     }
 }
 
+extension NSWindow {
+    /// Centers the window on the screen under the mouse, within its usable
+    /// area (without the menu bar and the Dock). When the screen is too
+    /// short, the top wins, so the window can still be moved.
+    func centerOnScreenUnderMouse() {
+        let mouse = NSEvent.mouseLocation
+        guard let visible = (NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main)?
+            .visibleFrame
+        else { return }
+        var frame = frame
+        frame.origin = NSPoint(x: visible.midX - frame.width / 2, y: visible.midY - frame.height / 2)
+        setFrameOrigin(TranslationPanel.origin(keeping: frame, inside: visible))
+    }
+}

@@ -59,9 +59,8 @@ small panel, right where you're working.
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src=".github/assets/improve.png" alt="Release notes with mistakes, and below them Claude's improved version, each with its Japanese translations" /><br />
-      <b>Improve your wording</b><br />
-      Select your own draft and click Improve. Claude rewrites it in the same language, clearer and more natural, with its translations right below.
+      <b>Compose from rough notes</b><br />
+      Choose Compose… in the menu, jot down notes, a list of ideas or a quick draft, and press ⌘↩. Claude turns it into a finished email, message or document, in the language you choose.
     </td>
     <td width="50%" valign="top">
       <img src=".github/assets/settings.png" alt="Emebal's menu: target language, Claude model, Keep Claude Ready, columns, text size and more" /><br />
@@ -80,9 +79,13 @@ small panel, right where you're working.
 - **Fast.** Claude's translation appears as it's written, with the first words
   in about 1.5 s. Turn on **Keep Claude Ready** and they appear in about 0.9 s
   (it keeps Claude Code started, using about 270 MB of memory).
-- **Better wording.** On your own draft, click **Improve** under the original:
-  Claude's clearer, more natural version, in the same language and with code
-  and URLs left untouched, appears in a new row below, with its translations.
+- **Compose.** Choose **Compose…** in the menu, type rough notes, a list of
+  ideas or a quick draft, and press **Compose** (⌘↩): Claude writes the
+  finished text. Pick the format (Auto, Email, Message, Document) and the
+  language to write in, for example a Japanese draft into an English email.
+  Or choose Polish to only improve the wording and keep your text's form.
+  Names, numbers and dates are kept, and nothing is made up: missing details
+  become placeholders like [name].
 - **Romaji.** Japanese originals show their reading in romaji underneath,
   like Google Translate ("Tōkyō ni ikitai desu"), worked out on your Mac.
 - **Out of the way.** A quiet panel near the cursor that closes when you click
@@ -93,6 +96,10 @@ small panel, right where you're working.
   (original, Apple, Claude) and the Claude model, from a simple menu.
 - **Your Claude usage at a glance.** Session and weekly usage, and when the
   session resets.
+- **A little secret.** Click the version number at the top of the menu to see
+  your translations: totals, a chart by day, a year of activity, your
+  languages, your streak and more. Only counts and languages are kept, on your
+  Mac, never the text.
 - **In English and Japanese**, following your Mac's language. Also: Translate
   Clipboard from the menu bar, and Open at Login.
 
@@ -201,6 +208,7 @@ To work on the code, open the folder in Xcode (`open Package.swift`) or run
      (select it and click **−**)
    - its preferences:
      `defaults delete io.github.arnaudderosin.emebal`
+   - its statistics: the folder `~/Library/Application Support/Emebal`
 
 ### Allow Accessibility
 
