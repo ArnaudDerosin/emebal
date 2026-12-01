@@ -98,6 +98,10 @@ enum Romaji {
         /// After a number: the next word counts something ("回", "行").
         var followsNumber = false
         var previousCounts = false
+        /// The previous word ends a verb or adjective ("いる", "した", "安い").
+        var previousEndsPredicate = false
+        /// The previous word is の, right after a verb or adjective.
+        var previousIsNominalizer = false
 
         for token in tokens {
             if token.isSpace {
@@ -134,6 +138,9 @@ enum Romaji {
                 (counts && previous.map(isNumber) == true)
                     // "三回目", "42行目": the ordinal 目 joins its counter.
                     || (token.surface == "目" && previousCounts)
+                    // "いるので" is "iru node": ので after a verb means
+                    // "because", but "学校の電話で" keeps its particles apart.
+                    || (token.surface == "で" && previousIsNominalizer)
                     || previous.map { joins(token, after: $0, previousWasEnding: previousWasEnding) } ?? false
             )
             if isDoubling {
@@ -155,6 +162,8 @@ enum Romaji {
             result += word
             followsNumber = isNumber(token)
             previousCounts = counts
+            previousIsNominalizer = token.surface == "の" && previousEndsPredicate
+            previousEndsPredicate = token.isJapanese && (isEnding || token.surface.last.map { "るたいだな".contains($0) } == true)
 
             previousWasEnding = isEnding
             previous = token.isJapanese ? token : nil
