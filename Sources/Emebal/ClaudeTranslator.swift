@@ -108,10 +108,13 @@ enum ClaudeTranslator {
         )
     }
 
-    /// Rewrites a draft in its own language, more clearly and naturally. The
-    /// callbacks are the same as `translate`'s.
-    static func improve(
-        _ text: String,
+    /// Turns a draft (rough notes, a list of ideas, an unpolished text) into
+    /// finished writing in `format`, in `language`, or in the draft's own
+    /// language when nil. The callbacks are the same as `translate`'s.
+    static func compose(
+        _ draft: String,
+        format: ComposeFormat,
+        language: TargetLanguage?,
         model: ClaudeModel,
         onUsage: @escaping @Sendable (ClaudeUsage) -> Void = { _ in },
         onText: @escaping @Sendable (String) -> Void = { _ in },
@@ -119,7 +122,7 @@ enum ClaudeTranslator {
         idleTimeout: TimeInterval = ProcessRunner.idleTimeout
     ) async throws -> ClaudeTranslation {
         try await answer(
-            improvementPrompt(for: text), model: model,
+            compositionPrompt(for: draft, format: format, language: language), model: model,
             onUsage: onUsage, onText: onText, executable: executable, idleTimeout: idleTimeout
         )
     }
@@ -282,24 +285,40 @@ enum ClaudeTranslator {
         """
     }
 
-    static func improvementPrompt(for text: String) -> String {
-        """
-        You are a careful editor. Improve the wording of the draft below so it reads clearly \
-        and naturally, the way a fluent native speaker would write it.
+    static func compositionPrompt(for draft: String, format: ComposeFormat, language: TargetLanguage?) -> String {
+        let formatRule = switch format {
+        case .auto:
+            "Work out from the draft what it's meant to become (an email, a chat message, a document, a post, notes…) and write that. If it's already a finished text or a list, polish it and keep its form. Don't add a title, headings or bold labels the draft doesn't have, unless it's meant to become a document."
+        case .polish:
+            "Only improve the wording: fix grammar, spelling and awkward phrasing so it reads naturally, as a person would write it. Keep the draft's form exactly: the same lines, list items and order, with no title, headings, bold labels, greeting or closing added. Keep it about as short as the draft: don't expand, explain or add detail."
+        case .email:
+            "Write an email: a subject line first, then a greeting, a clear body and a closing, with the conventions of the output language (for example, Japanese business emails)."
+        case .message:
+            "Write a chat message, as for Slack, Teams or a text: short, direct and friendly, without email greetings, subject or signature."
+        case .document:
+            "Write a structured document: clear paragraphs, with Markdown headings and lists where they help."
+        }
+        let languageRule = language.map { "Write in \($0.englishName), whatever the draft's language." }
+            ?? "Write in the draft's language: don't translate it."
+        return """
+        You are a skilled writer. The draft below was written quickly by the user: it may be rough notes, \
+        a list of ideas or an unpolished text. Turn it into finished writing they can send or use as is.
 
-        - Keep the draft's language: don't translate it.
-        - Keep the meaning and the facts exactly. Don't add information, and don't drop any.
-        - Keep the tone (casual, polite, technical) and about the same length. Fix grammar, \
-        spelling, punctuation and awkward phrasing.
-        - Leave code, identifiers, file paths, URLs, error codes and product names exactly as they are. \
-        Keep Markdown formatting and lists. You may split or join sentences and paragraphs \
-        when it makes the text easier to read.
-        - If the draft is already well written, return it unchanged.
+        - \(formatRule)
+        - \(languageRule)
+        - Keep every fact, number, date and request from the draft, and every name, written as the output \
+        language usually writes it, without guessing (for example, Kenta becomes Kentaさん or ケンタさん \
+        in Japanese, never kanji the draft doesn't give). \
+        Don't invent anything: only where the draft doesn't give something needed (a greeting's name, \
+        a date), put a short placeholder in square brackets, like [name].
+        - Use the tone the draft suggests (casual, polite, formal); when it's unclear, friendly and professional.
+        - Write natural sentences, as a fluent native speaker would, with correct grammar and spelling.
+        - Leave code, identifiers, file paths, URLs and product names exactly as they are.
 
-        Output only the improved text: no notes, no quotes, no explanations.
+        Output only the finished text: no notes, no quotes, no explanations, no code fences.
 
         Draft:
-        \(text)
+        \(draft)
         """
     }
 }

@@ -18,11 +18,6 @@ struct TranslationView: View {
                     .foregroundStyle(.secondary)
             } else {
                 originalRow
-                // The Improve button is under the original, so its row only
-                // shows with the original.
-                if model.isImprovementShown && model.isSourceShown {
-                    improvedRow
-                }
             }
         }
         .padding([.horizontal, .bottom], 14)
@@ -52,26 +47,8 @@ struct TranslationView: View {
             }
             model.setAppleState(state, for: request)
         }
-        .translationTask(model.improvedAppleConfiguration) { session in
-            let request = model.improvedAppleRequest
-            guard let improved = model.improvedText else { return }
-            let state: TranslationState
-            do {
-                state = .done(try await session.translate(improved).targetText)
-            } catch is CancellationError {
-                return
-            } catch {
-                guard !Task.isCancelled else { return }
-                state = .failed(error.localizedDescription)
-            }
-            model.setImprovedAppleState(state, for: request)
-        }
         .onChange(of: model.appleState) { onContentChange() }
         .onChange(of: model.claudeState) { onContentChange() }
-        .onChange(of: model.improvedState) { onContentChange() }
-        .onChange(of: model.improvedTranslationState) { onContentChange() }
-        .onChange(of: model.improvedAppleState) { onContentChange() }
-        .onChange(of: model.isImprovementShown) { onContentChange() }
         .onChange(of: model.claudeUsage) { onContentChange() }
         .onChange(of: model.isAppleEnabled) { onContentChange() }
         .onChange(of: model.isClaudeEnabled) { onContentChange() }
@@ -86,11 +63,7 @@ struct TranslationView: View {
 
     /// The original and its translations.
     private var originalRow: some View {
-        // Improving runs the user's Claude Code, so only when Claude is on.
-        let improve = model.isClaudeEnabled && !model.isImprovementShown
-            ? ColumnAction(title: "Improve", perform: model.showImprovement)
-            : nil
-        return row {
+        row {
             if model.isSourceShown {
                 EngineColumn(
                     title: "Original",
@@ -98,8 +71,7 @@ struct TranslationView: View {
                     reading: model.romaji,
                     readingHeight: $model.romajiHeight,
                     isMuted: true,
-                    fillsHeight: layout.isResized,
-                    action: improve
+                    fillsHeight: layout.isResized
                 )
             }
             if model.isAppleEnabled {
@@ -116,40 +88,6 @@ struct TranslationView: View {
                         usage: model.claudeUsage,
                         isUnavailable: model.isClaudeUsageUnavailable
                     )
-                }
-            }
-        }
-    }
-
-    /// Claude's improved wording and its translations, under the original's,
-    /// card for card.
-    private var improvedRow: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Text("Improved by Claude")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-                VStack { Divider() }
-            }
-            .padding(.top, 4)
-            row {
-                EngineColumn(
-                    title: "Improved",
-                    state: model.improvedState,
-                    loadingText: "Improving…",
-                    fillsHeight: layout.isResized
-                )
-                if model.isAppleEnabled {
-                    EngineColumn(
-                        title: "Apple · on-device",
-                        state: model.improvedAppleState,
-                        fillsHeight: layout.isResized,
-                        onDownload: model.downloadAppleLanguages
-                    )
-                }
-                if model.isClaudeEnabled {
-                    EngineColumn(title: "Claude", state: model.improvedTranslationState, fillsHeight: layout.isResized)
                 }
             }
         }
@@ -333,17 +271,9 @@ private final class ClosureMenuItem: NSMenuItem {
     }
 }
 
-/// A button at the bottom left of a column, e.g. Improve under the original.
-struct ColumnAction {
-    let title: LocalizedStringKey
-    let perform: () -> Void
-}
-
 private struct EngineColumn<TitleAccessory: View>: View {
     let title: LocalizedStringKey
     let state: TranslationState
-    /// Shown until the first words arrive.
-    var loadingText: LocalizedStringKey = "Translating…"
     /// How the text reads, under it, smaller: romaji for Japanese.
     var reading: String? = nil
     /// The reading's height as the user dragged it; nil for 3 lines.
@@ -354,7 +284,6 @@ private struct EngineColumn<TitleAccessory: View>: View {
     /// Fill the panel's height instead of growing with the text up to a limit.
     var fillsHeight = false
     var onDownload: (() -> Void)? = nil
-    var action: ColumnAction? = nil
     /// Shown at the right of the title, e.g. the Claude plan usage: it
     /// describes the engine, so it sits next to its name.
     @ViewBuilder var titleAccessory: () -> TitleAccessory
@@ -425,9 +354,6 @@ private struct EngineColumn<TitleAccessory: View>: View {
                 }
             }
             HStack {
-                if let action {
-                    Button(action.title, action: action.perform)
-                }
                 Spacer()
                 Button("Copy") {
                     guard case .done(let text) = state else { return }
@@ -447,7 +373,7 @@ private struct EngineColumn<TitleAccessory: View>: View {
     private var content: some View {
         switch state {
         case .loading:
-            Text(loadingText)
+            Text("Translating…")
                 .font(messageFont)
                 .foregroundStyle(.secondary)
         case .partial(let text), .done(let text):
@@ -498,18 +424,16 @@ extension EngineColumn where TitleAccessory == EmptyView {
     init(
         title: LocalizedStringKey,
         state: TranslationState,
-        loadingText: LocalizedStringKey = "Translating…",
         reading: String? = nil,
         readingHeight: Binding<CGFloat?> = .constant(nil),
         isMuted: Bool = false,
         fillsHeight: Bool = false,
-        onDownload: (() -> Void)? = nil,
-        action: ColumnAction? = nil
+        onDownload: (() -> Void)? = nil
     ) {
         self.init(
-            title: title, state: state, loadingText: loadingText, reading: reading,
+            title: title, state: state, reading: reading,
             readingHeight: readingHeight, isMuted: isMuted,
-            fillsHeight: fillsHeight, onDownload: onDownload, action: action
+            fillsHeight: fillsHeight, onDownload: onDownload
         ) {
             EmptyView()
         }
@@ -662,7 +586,7 @@ private struct DragHandle: NSViewRepresentable {
 ///
 /// Until numbers are known, a gray placeholder holds their place, so the
 /// line doesn't pop in; the numbers then fade in.
-private struct ClaudeUsageLabel: View {
+struct ClaudeUsageLabel: View {
     let usage: ClaudeUsage?
     /// No usage will come for this translation: show nothing rather than a
     /// placeholder that never fills in.
@@ -800,7 +724,7 @@ private struct ClaudeUsageText: View {
 /// What to do when Claude Code is missing or signed out, with a button for
 /// the first step. Signing in happens in Claude Code itself, in Terminal:
 /// Emebal never handles the account.
-private struct ClaudeSetupView: View {
+struct ClaudeSetupView: View {
     let setup: ClaudeSetup
     let font: Font
 

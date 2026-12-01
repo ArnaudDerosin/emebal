@@ -113,16 +113,9 @@
 /* Under Keep Claude Ready in the menu: what it does and what it costs. */
 "Faster translations · uses about 270 MB of memory" = "翻訳が速くなります・約 270 MB のメモリを使用";
 
-/* Button under the original text: Claude rewrites it more clearly, in the same language. */
-"Improve" = "改善";
 
-/* Label of the row under the original's: Claude's improved wording and its translations. */
-"Improved by Claude" = "Claude による改善";
 
-/* Title of the improved wording, in the row under the original. */
-"Improved" = "改善後";
 
-"Improving…" = "改善中…";
 
 "Drag to show more or fewer lines" = "ドラッグして表示する行数を調整";
 
@@ -165,3 +158,20 @@
 "^[%lld translation](inflect: true)" = "%lld 件の翻訳";
 "Total" = "合計";
 "Year" = "年";
+
+"Compose…" = "作成…";
+"Compose" = "作成";
+"Composing…" = "作成中…";
+"Auto" = "自動";
+"Polish" = "推敲";
+"Email" = "メール";
+"Message" = "メッセージ";
+"Document" = "文書";
+"Format" = "形式";
+"Draft" = "下書き";
+"Result" = "結果";
+"Write In" = "出力言語";
+"Same as Draft" = "下書きと同じ";
+"The finished text appears here." = "完成した文章がここに表示されます。";
+"Type rough notes, a list of ideas or a quick draft. Claude turns it into finished text." = "メモやアイデアの箇条書き、簡単な下書きを入力してください。Claude が完成した文章に仕上げます。";
+"What to turn the draft into. Auto lets Claude decide from the draft; Polish only improves the wording." = "下書きから作成する文章の形式。「自動」では Claude が下書きから判断し、「推敲」では言い回しだけを整えます。";

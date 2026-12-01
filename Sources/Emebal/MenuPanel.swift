@@ -10,6 +10,7 @@ struct MenuPanel: View {
     let loginItem: LoginItem
     let onTranslateClipboard: () -> Void
     let onShowStats: () -> Void
+    let onCompose: () -> Void
 
     /// Read when the panel opens: the user may have changed it in System Settings.
     @State private var isAccessibilityAllowed = DoubleCopyMonitor.isTrusted
@@ -39,6 +40,10 @@ struct MenuPanel: View {
             MenuAction("Translate Clipboard", icon: MenuBarIcon.wedges) {
                 closeMenu()
                 onTranslateClipboard()
+            }
+            MenuAction("Compose…", icon: composeIcon) {
+                closeMenu()
+                onCompose()
             }
 
             MenuDivider()
@@ -115,6 +120,11 @@ struct MenuPanel: View {
         NSApplication.shared.keyWindow?.close()
     }
 }
+
+/// A pencil on a page, the size of the wedges on Translate Clipboard.
+private let composeIcon: NSImage? = NSImage(
+    systemSymbolName: "square.and.pencil", accessibilityDescription: nil
+)?.withSymbolConfiguration(.init(pointSize: 13, weight: .regular))
 
 /// The horizontal margin of the rows, as in a menu.
 private let menuInset: CGFloat = 14

@@ -40,6 +40,29 @@ enum ClaudeModel: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// What the Compose window turns a draft into.
+enum ComposeFormat: String, CaseIterable, Identifiable, Sendable {
+    /// Claude works it out from the draft.
+    case auto
+    /// Only better wording: the draft keeps its form and length.
+    case polish
+    case email
+    case message
+    case document
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .auto: String(localized: "Auto")
+        case .polish: String(localized: "Polish")
+        case .email: String(localized: "Email")
+        case .message: String(localized: "Message")
+        case .document: String(localized: "Document")
+        }
+    }
+}
+
 /// The size of the texts in the panel, chosen in the menu.
 enum TextSize: String, CaseIterable, Identifiable, Sendable {
     case small
@@ -147,6 +170,20 @@ final class AppSettings {
         }
     }
 
+    /// The Compose window's format, kept for next time.
+    var composeFormat: ComposeFormat {
+        didSet { defaults.set(composeFormat.rawValue, forKey: Keys.composeFormat) }
+    }
+
+    /// The language the Compose window writes in, or empty for the draft's own.
+    var composeLanguageID: String {
+        didSet { defaults.set(composeLanguageID, forKey: Keys.composeLanguage) }
+    }
+
+    var composeLanguage: TargetLanguage? {
+        TargetLanguage.all.first { $0.id == composeLanguageID }
+    }
+
     /// Starts, replaces or stops the waiting Claude Code to match the settings.
     func updateReadyClaude() {
         ReadyClaude.shared.update(isEnabled: keepsClaudeReady && isClaudeEnabled, model: claudeModel)
@@ -165,6 +202,8 @@ final class AppSettings {
         textSize = defaults.string(forKey: Keys.textSize).flatMap(TextSize.init(rawValue:)) ?? .medium
         keepsClaudeReady = defaults.object(forKey: Keys.keepsClaudeReady) as? Bool ?? false
         claudeModel = defaults.string(forKey: Keys.claudeModel).flatMap(ClaudeModel.init(rawValue:)) ?? .sonnet
+        composeFormat = defaults.string(forKey: Keys.composeFormat).flatMap(ComposeFormat.init(rawValue:)) ?? .auto
+        composeLanguageID = defaults.string(forKey: Keys.composeLanguage) ?? ""
     }
 
     private enum Keys {
@@ -176,5 +215,7 @@ final class AppSettings {
         static let textSize = "textSize"
         static let keepsClaudeReady = "keepsClaudeReady"
         static let claudeModel = "claudeModel"
+        static let composeFormat = "composeFormat"
+        static let composeLanguage = "composeLanguage"
     }
 }
