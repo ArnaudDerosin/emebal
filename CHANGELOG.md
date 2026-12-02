@@ -6,6 +6,13 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Tone** in the Compose window: Auto, Casual, Friendly, Polite or Formal.
+  Auto follows the draft, as before. In Japanese, Polite uses standard
+  です／ます and Formal full keigo. With Polish, the wording changes to match
+  the tone and the form stays the same.
+
 ## [0.6.0] - 2026-12-01
 
 ### Added

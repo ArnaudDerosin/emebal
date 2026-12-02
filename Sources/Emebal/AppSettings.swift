@@ -63,6 +63,28 @@ enum ComposeFormat: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// The tone the Compose window writes in.
+enum ComposeTone: String, CaseIterable, Identifiable, Sendable {
+    /// Claude follows the draft's tone.
+    case auto
+    case casual
+    case friendly
+    case polite
+    case formal
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .auto: String(localized: "Auto")
+        case .casual: String(localized: "Casual")
+        case .friendly: String(localized: "Friendly")
+        case .polite: String(localized: "Polite")
+        case .formal: String(localized: "Formal")
+        }
+    }
+}
+
 /// The size of the texts in the panel, chosen in the menu.
 enum TextSize: String, CaseIterable, Identifiable, Sendable {
     case small
@@ -175,6 +197,11 @@ final class AppSettings {
         didSet { defaults.set(composeFormat.rawValue, forKey: Keys.composeFormat) }
     }
 
+    /// The Compose window's tone, kept for next time.
+    var composeTone: ComposeTone {
+        didSet { defaults.set(composeTone.rawValue, forKey: Keys.composeTone) }
+    }
+
     /// The language the Compose window writes in, or empty for the draft's own.
     var composeLanguageID: String {
         didSet { defaults.set(composeLanguageID, forKey: Keys.composeLanguage) }
@@ -203,6 +230,7 @@ final class AppSettings {
         keepsClaudeReady = defaults.object(forKey: Keys.keepsClaudeReady) as? Bool ?? false
         claudeModel = defaults.string(forKey: Keys.claudeModel).flatMap(ClaudeModel.init(rawValue:)) ?? .sonnet
         composeFormat = defaults.string(forKey: Keys.composeFormat).flatMap(ComposeFormat.init(rawValue:)) ?? .auto
+        composeTone = defaults.string(forKey: Keys.composeTone).flatMap(ComposeTone.init(rawValue:)) ?? .auto
         composeLanguageID = defaults.string(forKey: Keys.composeLanguage) ?? ""
     }
 
@@ -216,6 +244,7 @@ final class AppSettings {
         static let keepsClaudeReady = "keepsClaudeReady"
         static let claudeModel = "claudeModel"
         static let composeFormat = "composeFormat"
+        static let composeTone = "composeTone"
         static let composeLanguage = "composeLanguage"
     }
 }

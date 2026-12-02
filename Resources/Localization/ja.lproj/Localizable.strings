@@ -170,6 +170,12 @@
 "Format" = "形式";
 "Draft" = "下書き";
 "Result" = "結果";
+"Tone" = "口調";
+"Casual" = "カジュアル";
+"Friendly" = "フレンドリー";
+"Polite" = "丁寧";
+"Formal" = "フォーマル";
+"How the text sounds. Auto follows the draft." = "文章の口調。「自動」では下書きの口調に合わせます。";
 "Write In" = "出力言語";
 "Same as Draft" = "下書きと同じ";
 "The finished text appears here." = "完成した文章がここに表示されます。";

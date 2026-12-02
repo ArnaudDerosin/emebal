@@ -84,6 +84,8 @@ small panel, right where you're working.
   finished text. Pick the format (Auto, Email, Message, Document) and the
   language to write in, for example a Japanese draft into an English email.
   Or choose Polish to only improve the wording and keep your text's form.
+  Choose a tone (Casual, Friendly, Polite, Formal), or leave it on Auto to
+  follow the draft.
   Names, numbers and dates are kept, and nothing is made up: missing details
   become placeholders like [name].
 - **Romaji.** Japanese originals show their reading in romaji underneath,

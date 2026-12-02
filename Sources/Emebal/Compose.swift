@@ -44,12 +44,13 @@ final class ComposeModel {
         isUsageUnavailable = false
         let draft = draft
         let format = settings.composeFormat
+        let tone = settings.composeTone
         let language = settings.composeLanguage
         let model = settings.claudeModel
         task = Task {
             do {
                 let answer = try await ClaudeTranslator.compose(
-                    draft, format: format, language: language, model: model,
+                    draft, format: format, tone: tone, language: language, model: model,
                     onUsage: { usage in
                         Task { @MainActor [weak self] in self?.updateUsage(usage) }
                     },
@@ -165,6 +166,14 @@ struct ComposeView: View {
                 .fixedSize()
                 .help("What to turn the draft into. Auto lets Claude decide from the draft; Polish only improves the wording.")
                 Spacer()
+                Picker("Tone", selection: $settings.composeTone) {
+                    ForEach(ComposeTone.allCases) { tone in
+                        Text(tone.displayName).tag(tone)
+                        if tone == .auto { Divider() }
+                    }
+                }
+                .fixedSize()
+                .help("How the text sounds. Auto follows the draft.")
                 Picker("Write In", selection: $settings.composeLanguageID) {
                     Text("Same as Draft").tag("")
                     Divider()

@@ -26,6 +26,26 @@ struct ClaudeTranslatorTests {
         let polish = ClaudeTranslator.compositionPrompt(for: draft, format: .polish, language: nil)
         #expect(polish.contains("Only improve the wording"))
         #expect(!polish.contains("Write an email"))
+        #expect(polish.contains("Use the tone the draft suggests"))
+        #expect(!polish.contains("match the tone below"))
+    }
+
+    @Test("The composition prompt follows the chosen tone")
+    func compositionTone() {
+        let draft = "can you review my PR"
+        let formal = ClaudeTranslator.compositionPrompt(for: draft, format: .message, tone: .formal, language: nil)
+        #expect(formal.contains("Use a formal tone"))
+        #expect(!formal.contains("Use the tone the draft suggests"))
+        #expect(!formal.contains("friendly"))
+
+        let casualPolish = ClaudeTranslator.compositionPrompt(for: draft, format: .polish, tone: .casual, language: nil)
+        #expect(casualPolish.contains("Only improve the wording"))
+        #expect(casualPolish.contains("match the tone below"))
+        #expect(casualPolish.contains("Use a casual tone"))
+
+        for tone in ComposeTone.allCases {
+            #expect(ClaudeTranslator.compositionPrompt(for: draft, format: .auto, tone: tone, language: nil).hasSuffix(draft))
+        }
     }
 
     @Test("Reads the answer and the plan usage from the stream-json output")

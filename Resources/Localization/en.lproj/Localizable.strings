@@ -65,6 +65,9 @@
 /* StatsView.swift */
 "Busiest Hour" = "Busiest Hour";
 
+/* AppSettings.swift */
+"Casual" = "Casual";
+
 /* TranslationView.swift */
 "Change the language to translate into" = "Change the language to translate into";
 
@@ -152,14 +155,23 @@
 /* MenuPanel.swift */
 "Faster translations · uses about 270 MB of memory" = "Faster translations · uses about 270 MB of memory";
 
+/* AppSettings.swift */
+"Formal" = "Formal";
+
 /* Compose.swift */
 "Format" = "Format";
+
+/* AppSettings.swift */
+"Friendly" = "Friendly";
 
 /* StatsView.swift */
 "Fun Facts" = "Fun Facts";
 
 /* AppSettings.swift */
 "Haiku (lighter)" = "Haiku (lighter)";
+
+/* Compose.swift */
+"How the text sounds. Auto follows the draft." = "How the text sounds. Auto follows the draft.";
 
 /* TranslationView.swift */
 "Install Claude Code…" = "Install Claude Code…";
@@ -224,6 +236,9 @@
 /* AppSettings.swift */
 "Polish" = "Polish";
 
+/* AppSettings.swift */
+"Polite" = "Polite";
+
 /* MenuPanel.swift */
 "Quit Emebal" = "Quit Emebal";
 
@@ -277,6 +292,9 @@
 
 /* StatsView.swift */
 "Today" = "Today";
+
+/* Compose.swift */
+"Tone" = "Tone";
 
 /* StatsView.swift */
 "Total" = "Total";
