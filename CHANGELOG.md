@@ -6,6 +6,12 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Romaji keeps code and file names as they're written, without a capital
+  letter added ("sendEvent", "session.ts"), and reads counters and endings as
+  one word: 二回 is "nikai", 42行目 is "42 gyōme", 追加した is "tsuika shita", いるので is "iru node".
+
 ## [0.6.0] - 2026-12-01
 
 ### Added
