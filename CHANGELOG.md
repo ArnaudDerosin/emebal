@@ -11,7 +11,8 @@ All notable changes to Emebal are listed here. The format follows
 - **Reply To** in the Compose window: paste a message you received above
   your draft, type what you want to answer in any language, even as rough
   notes, and Claude writes the reply in the message's language, in a tone
-  that fits it.
+  that fits it. For example, answer a Japanese Slack message from notes in
+  English.
 - **Tone** in the Compose window: Auto, Casual, Friendly, Polite or Formal.
   Auto follows the draft, as before. In Japanese, Polite uses standard
   です／ます and Formal full keigo. With Polish, the wording changes to match
@@ -32,7 +33,8 @@ All notable changes to Emebal are listed here. The format follows
 
 - Romaji keeps code and file names as they're written, without a capital
   letter added ("sendEvent", "session.ts"), and reads counters and endings as
-  one word: 二回 is "nikai", 42行目 is "42 gyōme", 追加した is "tsuika shita", いるので is "iru node".
+  one word: 二回 is "nikai", 42行目 is "42 gyōme", 追加した is "tsuika shita",
+  いるので is "iru node".
 
 ## [0.6.0] - 2026-12-01
 
