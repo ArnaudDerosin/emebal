@@ -41,7 +41,7 @@ struct MenuPanel: View {
                 closeMenu()
                 onTranslateClipboard()
             }
-            MenuAction("Compose…", icon: composeIcon) {
+            MenuAction("Compose…", icon: MenuBarIcon.compose) {
                 closeMenu()
                 onCompose()
             }
@@ -120,11 +120,6 @@ struct MenuPanel: View {
         NSApplication.shared.keyWindow?.close()
     }
 }
-
-/// A pencil on a page, the size of the wedges on Translate Clipboard.
-private let composeIcon: NSImage? = NSImage(
-    systemSymbolName: "square.and.pencil", accessibilityDescription: nil
-)?.withSymbolConfiguration(.init(pointSize: 13, weight: .regular))
 
 /// The horizontal margin of the rows, as in a menu.
 private let menuInset: CGFloat = 14

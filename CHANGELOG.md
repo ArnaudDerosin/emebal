@@ -6,8 +6,24 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Reply To** in the Compose window: paste a message you received above
+  your draft, type what you want to answer in any language, even as rough
+  notes, and Claude writes the reply in the message's language, in a tone
+  that fits it.
+- **Tone** in the Compose window: Auto, Casual, Friendly, Polite or Formal.
+  Auto follows the draft, as before. In Japanese, Polite uses standard
+  です／ます and Formal full keigo. With Polish, the wording changes to match
+  the tone and the form stays the same.
+
 ### Changed
 
+- The Compose window is simpler: what you write is on the left, the result
+  on the right, with its format, tone and language in small menus above it.
+  Changing one of them writes the result again.
+- Compose… in the menu has its own Emebal icon, in the style of Translate
+  Clipboard's.
 - The Japanese interface no longer puts a space between Japanese and English
   words or numbers (「Claudeを待機させておく」, 「約270 MB」), as Japanese is
   usually written.

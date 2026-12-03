@@ -69,3 +69,36 @@ struct TranslationPanelTests {
         #expect(origin.y + frame.height == CGFloat(1000 - 8))
     }
 }
+
+@MainActor
+@Suite("ComposeModel")
+struct ComposeModelTests {
+    @Test("Replies once Reply To has a message, and stops when it's cleared")
+    func replyTo() {
+        let model = ComposeModel(settings: .shared)
+        #expect(!model.isReplying)
+        model.replyTo = "  \n"
+        #expect(!model.isReplying)
+
+        model.replyTo = "このページって見れますか"
+        #expect(model.isReplying)
+
+        model.clearReplyTo()
+        #expect(model.replyTo.isEmpty)
+        #expect(!model.isReplying)
+    }
+
+    @Test("A setting change composes again only when there's a result")
+    func settingsChanged() {
+        let model = ComposeModel(settings: .shared)
+        model.draft = "hello"
+        model.settingsChanged()
+        #expect(model.result == nil)
+    }
+
+    @Test("Finds the language to reply in")
+    func replyLanguage() {
+        #expect(ComposeModel.language(of: "アルノさんは自分で作れそうな？作れるなら共有するより自分用のものを作ってもらった方がいいので。")?.id == "ja")
+        #expect(ComposeModel.language(of: "Could you check this page when you have a moment?")?.id == "en")
+    }
+}
