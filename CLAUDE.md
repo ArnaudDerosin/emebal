@@ -30,7 +30,11 @@ macOS menu-bar translator (SwiftUI, Swift 6, SwiftPM, macOS 15+). ⌘C C (hold
 
 - `README.md` and `README.ja.md` mirror each other: update both. Japanese
   paragraphs stay on one line (a line break inside a paragraph shows as a
-  space on GitHub), with a space between Japanese and Latin words.
+  space on GitHub).
+- Japanese never has a space between Japanese and Latin words or numbers
+  ("Macの翻訳", "Claudeで作った", "約270 MB"), in docs and in the app. Names of
+  menu items and buttons go in 「」, and bold (`**…**`) never ends with
+  punctuation right before Japanese, which GitHub doesn't render as bold.
 
 ## Building and installing
 

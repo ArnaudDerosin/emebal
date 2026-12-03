@@ -33,7 +33,9 @@ text in any app, hold **⌘** and press **C** twice (**⌘C C**): a clean panel
 opens right where you are, with an **instant** translation from Apple and a **natural** one from
 Claude, side by side.
 
-No window to switch to, no pasting into a website. Select, press, read.
+No window to switch to, no pasting into a website. Select, press, read. Even
+a Japanese code review full of English is detected as Japanese, and function
+names and file paths stay as they are.
 
 <p align="center">
   <img src=".github/assets/screenshot.png" alt="Emebal translating a Japanese code-review comment into English: the original text, Apple's translation and Claude's translation side by side" width="800">
@@ -96,15 +98,15 @@ small panel, right where you're working.
 - **Out of the way.** A quiet panel near the cursor that closes when you click
   elsewhere. No Dock icon, no main window.
 - **Automatic.** The source language is detected on your Mac, even in technical
-  messages full of code.
+  messages full of code: Japanese stays Japanese.
 - **Yours to adjust.** Target language, text size, the columns to show
   (original, Apple, Claude) and the Claude model, from a simple menu.
 - **Your Claude usage at a glance.** Session and weekly usage, and when the
   session resets.
-- **A little secret.** Click the version number at the top of the menu to see
+- **Statistics.** Click the version number at the top of the menu to see
   your translations: totals, a chart by day, a year of activity, your
-  languages, your streak and more. Only counts and languages are kept, on your
-  Mac, never the text.
+  languages, your streak and more. Only the number of translations and their
+  languages are saved, on this Mac. Your text is never saved.
 - **In English and Japanese**, following your Mac's language. Also: Translate
   Clipboard from the menu bar, and Open at Login.
 

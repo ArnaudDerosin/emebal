@@ -24,6 +24,15 @@ All notable changes to Emebal are listed here. The format follows
   Changing one of them writes the result again.
 - Compose… in the menu has its own Emebal icon, in the style of Translate
   Clipboard's.
+- The Japanese interface no longer puts a space between Japanese and English
+  words or numbers (「Claudeを待機させておく」, 「約270 MB」), as Japanese is
+  usually written.
+
+### Fixed
+
+- Romaji keeps code and file names as they're written, without a capital
+  letter added ("sendEvent", "session.ts"), and reads counters and endings as
+  one word: 二回 is "nikai", 42行目 is "42 gyōme", 追加した is "tsuika shita", いるので is "iru node".
 
 ## [0.6.0] - 2026-12-01
 
