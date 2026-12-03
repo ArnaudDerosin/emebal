@@ -86,6 +86,9 @@ small panel, right where you're working.
   Or choose Polish to only improve the wording and keep your text's form.
   Choose a tone (Casual, Friendly, Polite, Formal), or leave it on Auto to
   follow the draft.
+- **Reply.** In Compose, paste a message in the box above your draft: type
+  what you want to answer, in any language, and Claude writes the reply in the message's language, in a tone that fits
+  it. For example, answer a Japanese Slack message from notes in English.
   Names, numbers and dates are kept, and nothing is made up: missing details
   become placeholders like [name].
 - **Romaji.** Japanese originals show their reading in romaji underneath,

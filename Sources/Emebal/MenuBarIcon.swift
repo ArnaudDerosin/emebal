@@ -48,6 +48,41 @@ enum MenuBarIcon {
         return image
     }()
 
+    /// For Compose: like the system's square and pencil, with a cuneiform
+    /// wedge as the pencil, its flat head outside and its point on the page.
+    static let compose: NSImage = {
+        let side: CGFloat = 16
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: true) { _ in
+            let transform = NSAffineTransform()
+            transform.scale(by: side / 18)
+            transform.concat()
+            // The page: a rounded square, open at the top right where the
+            // wedge comes in.
+            let page = NSBezierPath()
+            let (left, top, right, bottom, radius): (CGFloat, CGFloat, CGFloat, CGFloat, CGFloat) = (1.2, 3.2, 14.8, 16.8, 2.8)
+            page.move(to: NSPoint(x: 8, y: top))
+            page.line(to: NSPoint(x: left + radius, y: top))
+            page.appendArc(withCenter: NSPoint(x: left + radius, y: top + radius), radius: radius, startAngle: 270, endAngle: 180, clockwise: true)
+            page.line(to: NSPoint(x: left, y: bottom - radius))
+            page.appendArc(withCenter: NSPoint(x: left + radius, y: bottom - radius), radius: radius, startAngle: 180, endAngle: 90, clockwise: true)
+            page.line(to: NSPoint(x: right - radius, y: bottom))
+            page.appendArc(withCenter: NSPoint(x: right - radius, y: bottom - radius), radius: radius, startAngle: 90, endAngle: 0, clockwise: true)
+            page.line(to: NSPoint(x: right, y: 9))
+            page.lineWidth = 1.3
+            page.lineCapStyle = .round
+            NSColor.black.setStroke()
+            page.stroke()
+            // The wedge: flat head at the top right, narrowing to its point.
+            let wedge = NSBezierPath()
+            addPolygon(to: wedge, [(17.4, 3.4), (13.9, 5.5), (6.3, 11.7), (12.5, 4.1), (14.6, 0.6)])
+            NSColor.black.setFill()
+            wedge.fill()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }()
+
     /// Head on the left.
     private static let topWedge: [(CGFloat, CGFloat)] = [
         (5, 3), (7.75, 4.25), (13, 4.5), (13, 5), (7.75, 5.25), (5, 6.5),
