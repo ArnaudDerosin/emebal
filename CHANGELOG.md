@@ -6,6 +6,12 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The Japanese interface no longer puts a space between Japanese and English
+  words or numbers (「Claudeを待機させておく」, 「約270 MB」), as Japanese is
+  usually written.
+
 ### Fixed
 
 - Romaji keeps code and file names as they're written, without a capital
