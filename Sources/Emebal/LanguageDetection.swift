@@ -161,7 +161,7 @@ enum LanguageDetection {
     /// (Latin for English), so it's kept only when it isn't the language's
     /// usual one, or for Chinese, where Simplified and Traditional are both
     /// common and must be told apart.
-    private static func identifier(of language: Locale.Language) -> String {
+    static func identifier(of language: Locale.Language) -> String {
         guard let code = language.languageCode?.identifier else { return language.minimalIdentifier }
         guard let script = language.script else { return code }
         let usualScript = Locale.Language(identifier: code).script
@@ -175,10 +175,11 @@ enum LanguageDetection {
 
     /// The language's name in the app's own language, e.g. "英語" for English
     /// when Emebal is in Japanese. Reads better than the native name inside a
-    /// sentence.
+    /// sentence. With the script when it matters (see `identifier(of:)`), so
+    /// two languages never share a name: "Chinese, Simplified" and "Chinese,
+    /// Traditional", not "Chinese" twice.
     static func name(of language: Locale.Language) -> String {
-        let code = language.languageCode?.identifier ?? language.maximalIdentifier
-        return appLocale.localizedString(forLanguageCode: code) ?? nativeName(of: language)
+        appLocale.localizedString(forIdentifier: identifier(of: language)) ?? nativeName(of: language)
     }
 
     /// The language Emebal's interface is shown in, which can differ from the

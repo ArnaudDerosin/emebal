@@ -31,7 +31,7 @@
 
 "Claude Code not found. Install it and sign in, or turn Claude off in the menu." = "Claude Codeが見つかりません。インストールしてサインインするか、メニューでClaudeをオフにしてください。";
 
-"Claude Model" = "Claudeのモデル";
+"Model" = "モデル";
 
 "Close (Esc)" = "閉じる（Esc）";
 
@@ -59,9 +59,6 @@
 
 "Session %@" = "セッション%@";
 
-/* Section title in the menu-bar panel: which columns the translation panel shows. */
-"Columns" = "表示する列";
-
 "Sonnet (most natural)" = "Sonnet（より自然）";
 
 "The language couldn't be detected" = "言語を判別できませんでした";
@@ -88,7 +85,7 @@
 
 "Large" = "大";
 
-/* Section title in the menu-bar panel. */
+/* Section title in the menu-bar panel: the columns of the translation panel, and Claude's settings. */
 "Translation" = "翻訳";
 
 /* Section title in the menu-bar panel: settings of the translation panel. */
@@ -188,3 +185,21 @@
 "Type what you want to answer, even as rough notes. Claude turns it into a finished reply." = "返信したい内容を入力してください。メモ書きでもかまいません。Claudeが完成した返信に仕上げます。";
 "The finished text appears here." = "完成した文章がここに表示されます。";
 "Type rough notes, a list of ideas or a quick draft. Claude turns it into finished text." = "メモやアイデアの箇条書き、簡単な下書きを入力してください。Claudeが完成した文章に仕上げます。";
+
+/* Updates, in the menu. */
+"Check for Updates…" = "アップデートを確認…";
+"Checking for Updates…" = "アップデートを確認中…";
+"Emebal %@ Is Available…" = "Emebal %@が利用可能です…";
+"Software Update" = "ソフトウェアアップデート";
+"A new version of Emebal is available!" = "Emebalの新しいバージョンが利用可能です！";
+"Emebal %@ is now available — you have %@. Would you like to download it now?" = "Emebal %1$@が利用可能になりました（現在のバージョンは%2$@）。今すぐダウンロードしますか？";
+"What's New" = "新機能";
+"To update, quit Emebal and replace it in Applications with the new one, then allow it again in Accessibility for ⌘C C." = "アップデートするには、Emebalを終了してアプリケーションフォルダのEmebalを新しいものに置き換え、⌘C Cのためにアクセシビリティでもう一度許可してください。";
+"Skip This Version" = "このバージョンをスキップ";
+"Remind Me Later" = "あとで通知";
+"Download" = "ダウンロード";
+"You're up to date!" = "最新の状態です";
+"Emebal %@ is the newest version." = "Emebal %@は最新のバージョンです。";
+"Couldn't check for updates" = "アップデートを確認できませんでした";
+"GitHub couldn't be reached. Check your connection and try again." = "GitHubに接続できませんでした。インターネット接続を確認して、もう一度お試しください。";
+"OK" = "OK";

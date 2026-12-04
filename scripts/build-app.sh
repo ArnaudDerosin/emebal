@@ -28,7 +28,7 @@ cp Resources/Emebal.icns "$APP/Contents/Resources/Emebal.icns"
 # the user's language, so adding a language needs no code change.
 cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/"
 
-# Emebal's accent color, a dark clay: with the Mac's accent color set to
+# Emebal's accent color, its clay: with the Mac's accent color set to
 # Multicolor (the default), menus, selections and focus rings use it instead
 # of blue. Compiling the asset catalog needs Xcode; without it, they stay blue.
 if ACTOOL="$(xcrun --find actool 2>/dev/null)"; then

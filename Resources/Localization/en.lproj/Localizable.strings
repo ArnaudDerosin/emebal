@@ -11,7 +11,7 @@
 /* TranslationView.swift */
 "%@ · Detected" = "%@ · Detected";
 
-/* StatsView.swift */
+/* UsageLog.swift */
 "%@ → %@" = "%@ → %@";
 
 /* Compose.swift */
@@ -28,6 +28,9 @@
 
 /* StatsView.swift */
 "^[%lld translation](inflect: true)" = "^[%lld translation](inflect: true)";
+
+/* UpdateWindow.swift */
+"A new version of Emebal is available!" = "A new version of Emebal is available!";
 
 /* StatsView.swift */
 "About ^[%lld novel](inflect: true)" = "About ^[%lld novel](inflect: true)";
@@ -77,6 +80,12 @@
 /* StatsView.swift */
 "Characters Translated" = "Characters Translated";
 
+/* MenuPanel.swift */
+"Check for Updates…" = "Check for Updates…";
+
+/* MenuPanel.swift */
+"Checking for Updates…" = "Checking for Updates…";
+
 /* MenuPanel.swift, TranslationView.swift */
 "Claude" = "Claude";
 
@@ -94,9 +103,6 @@
 
 /* ClaudeTranslator.swift */
 "Claude Code not found. Install it and sign in, or turn Claude off in the menu." = "Claude Code not found. Install it and sign in, or turn Claude off in the menu.";
-
-/* MenuPanel.swift */
-"Claude Model" = "Claude Model";
 
 /* ClaudeTranslator.swift */
 "Claude took too long to answer. Try again." = "Claude took too long to answer. Try again.";
@@ -122,9 +128,6 @@
 /* MenuPanel.swift */
 "Close When Clicking Outside" = "Close When Clicking Outside";
 
-/* MenuPanel.swift */
-"Columns" = "Columns";
-
 /* Compose.swift */
 "Compose" = "Compose";
 
@@ -137,6 +140,9 @@
 /* Compose.swift, TranslationView.swift */
 "Copy" = "Copy";
 
+/* UpdateWindow.swift */
+"Couldn't check for updates" = "Couldn't check for updates";
+
 /* TranslationModel.swift */
 "Couldn't detect the language of this text." = "Couldn't detect the language of this text.";
 
@@ -148,6 +154,9 @@
 
 /* AppSettings.swift */
 "Document" = "Document";
+
+/* UpdateWindow.swift */
+"Download" = "Download";
 
 /* TranslationView.swift */
 "Download…" = "Download…";
@@ -163,6 +172,15 @@
 
 /* AppSettings.swift */
 "Email" = "Email";
+
+/* MenuPanel.swift */
+"Emebal %@ Is Available…" = "Emebal %@ Is Available…";
+
+/* UpdateWindow.swift */
+"Emebal %@ is now available — you have %@. Would you like to download it now?" = "Emebal %@ is now available — you have %@. Would you like to download it now?";
+
+/* UpdateWindow.swift */
+"Emebal %@ is the newest version." = "Emebal %@ is the newest version.";
 
 /* MenuPanel.swift */
 "Faster translations · uses about 270 MB of memory" = "Faster translations · uses about 270 MB of memory";
@@ -181,6 +199,9 @@
 
 /* StatsView.swift */
 "Fun Facts" = "Fun Facts";
+
+/* UpdateWindow.swift */
+"GitHub couldn't be reached. Check your connection and try again." = "GitHub couldn't be reached. Check your connection and try again.";
 
 /* AppSettings.swift */
 "Haiku (lighter)" = "Haiku (lighter)";
@@ -215,11 +236,17 @@
 /* AppSettings.swift */
 "Message" = "Message";
 
+/* MenuPanel.swift */
+"Model" = "Model";
+
 /* StatsView.swift */
 "More" = "More";
 
 /* StatsView.swift */
 "No translations yet" = "No translations yet";
+
+/* UpdateWindow.swift */
+"OK" = "OK";
 
 /* StatsView.swift */
 "Only the number of translations and their languages are saved, on this Mac. Your text is never saved." = "Only the number of translations and their languages are saved, on this Mac. Your text is never saved.";
@@ -233,7 +260,7 @@
 /* MenuPanel.swift, TranslationView.swift */
 "Original" = "Original";
 
-/* StatsView.swift */
+/* UsageLog.swift */
 "Other" = "Other";
 
 /* MenuPanel.swift */
@@ -253,6 +280,9 @@
 
 /* MenuPanel.swift */
 "Quit Emebal" = "Quit Emebal";
+
+/* UpdateWindow.swift */
+"Remind Me Later" = "Remind Me Later";
 
 /* Compose.swift */
 "Reply To" = "Reply To";
@@ -281,8 +311,14 @@
 /* StatsView.swift */
 "Since %@" = "Since %@";
 
+/* UpdateWindow.swift */
+"Skip This Version" = "Skip This Version";
+
 /* AppSettings.swift */
 "Small" = "Small";
+
+/* UpdateWindow.swift */
+"Software Update" = "Software Update";
 
 /* AppSettings.swift */
 "Sonnet (most natural)" = "Sonnet (most natural)";
@@ -313,6 +349,9 @@
 
 /* StatsView.swift */
 "Time" = "Time";
+
+/* UpdateWindow.swift */
+"To update, quit Emebal and replace it in Applications with the new one, then allow it again in Accessibility for ⌘C C." = "To update, quit Emebal and replace it in Applications with the new one, then allow it again in Accessibility for ⌘C C.";
 
 /* StatsView.swift */
 "Today" = "Today";
@@ -347,7 +386,7 @@
 /* Compose.swift */
 "Type what you want to answer, even as rough notes. Claude turns it into a finished reply." = "Type what you want to answer, even as rough notes. Claude turns it into a finished reply.";
 
-/* StatsView.swift, TranslationModel.swift */
+/* TranslationModel.swift, UsageLog.swift */
 "Unknown language" = "Unknown language";
 
 /* MenuPanel.swift */
@@ -355,6 +394,9 @@
 
 /* TranslationView.swift */
 "Week %@" = "Week %@";
+
+/* UpdateWindow.swift */
+"What's New" = "What's New";
 
 /* StatsView.swift */
 "When you translate the most" = "When you translate the most";
@@ -364,6 +406,9 @@
 
 /* StatsView.swift */
 "Year" = "Year";
+
+/* UpdateWindow.swift */
+"You're up to date!" = "You're up to date!";
 
 /* TranslationView.swift */
 "Your Claude plan usage, as of the last translation." = "Your Claude plan usage, as of the last translation.";

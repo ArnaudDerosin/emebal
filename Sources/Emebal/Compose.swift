@@ -514,22 +514,3 @@ extension ComposePane where Accessory == EmptyView {
         self.init(title: title, hint: hint, isWorking: isWorking, content: content, accessory: { EmptyView() }, footer: footer)
     }
 }
-
-/// Emebal's clay, with dark brown text.
-private struct ClayButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(Color.emebalOnClay)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 4)
-            .background(
-                configuration.isPressed ? Color.emebalClayPressed : Color.emebalClay,
-                in: RoundedRectangle(cornerRadius: 7)
-            )
-            .opacity(isEnabled ? 1 : 0.4)
-            .contentShape(Rectangle())
-    }
-}

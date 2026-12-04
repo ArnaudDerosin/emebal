@@ -6,6 +6,16 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Updates:** once a day, Emebal asks GitHub whether a newer version is out,
+  and if so shows what's new, with **Download** (which opens the release
+  page), **Remind Me Later** and **Skip This Version**. A skipped version
+  isn't offered again unless you choose **Check for Updates…** in the menu,
+  which also tells you when you're up to date.
+  Only a request for the latest release goes to GitHub, nothing about you or
+  your text.
+
 ### Changed
 
 - The Compose window has the same header as the translation panel: its icon
@@ -15,12 +25,28 @@ All notable changes to Emebal are listed here. The format follows
   in Emebal's clay color, from the app icon.
 - Text Size in the menu shows Small, Medium and Large each at its own size.
 - With your Mac's accent color set to Multicolor (the default), Emebal's
-  lists, text selection and focus rings are in a darker clay instead of blue.
+  lists, text selection and focus rings are in Emebal's clay instead of blue.
 - The language to translate into starts as your Mac's language, if Emebal
   translates into it (for example Japanese on a Mac in Japanese), instead of
   always English. A language you've already picked stays.
 - Translate Into is no longer in the menu: change the language in the
   panel's header, where it's remembered for the next translations.
+- Claude's model and Keep Claude Ready are now right under the Claude switch
+  in the menu, in one Translation section with the columns, and are hidden
+  while Claude is off instead of grayed out.
+- The statistics window has a ✕ at the top right to close it (or Esc), like
+  the translation panel and Compose, instead of the standard window buttons.
+- The statistics are in colors around Emebal's clay: clay bars and heatmap,
+  and clay, blue, terracotta and teal for the languages, still easy to tell
+  apart for color-blind readers. Small languages get a wider slice, so their
+  color shows, and the Fun Facts icons sit on soft discs of their color.
+
+### Fixed
+
+- The statistics no longer show the same language twice: Simplified and
+  Traditional Chinese are named apart ("Chinese, Simplified", "Chinese,
+  Traditional"), and variants of a language, like English (US) and English,
+  are counted together.
 
 ## [0.7.0] - 2026-12-03
 
