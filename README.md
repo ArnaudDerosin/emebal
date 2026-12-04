@@ -65,9 +65,9 @@ small panel, right where you're working.
       Choose Compose… in the menu, jot down notes, a list of ideas or a quick draft, and press ⌘↩. Claude turns it into a finished email, message or document, in the language you choose.
     </td>
     <td width="50%" valign="top">
-      <img src=".github/assets/settings.png" alt="Emebal's menu: target language, Claude model, Keep Claude Ready, columns, text size and more" /><br />
+      <img src=".github/assets/settings.png" alt="Emebal's menu: Claude model, Keep Claude Ready, columns, text size and more" /><br />
       <b>Make it yours</b><br />
-      Pick the target language, the Claude model, the columns to show and the text size, all from the menu bar.
+      Pick the Claude model, the columns to show and the text size, all from the menu bar.
     </td>
   </tr>
 </table>
@@ -99,8 +99,9 @@ small panel, right where you're working.
   elsewhere. No Dock icon, no main window.
 - **Automatic.** The source language is detected on your Mac, even in technical
   messages full of code: Japanese stays Japanese.
-- **Yours to adjust.** Target language, text size, the columns to show
-  (original, Apple, Claude) and the Claude model, from a simple menu.
+- **Yours to adjust.** The target language, your Mac's to start with, in the
+  panel; text size, the columns to show (original, Apple, Claude) and the
+  Claude model in a simple menu.
 - **Your Claude usage at a glance.** Session and weekly usage, and when the
   session resets.
 - **Statistics.** Click the version number at the top of the menu to see
