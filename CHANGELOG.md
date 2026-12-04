@@ -6,6 +6,14 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The language to translate into starts as your Mac's language, if Emebal
+  translates into it (for example Japanese on a Mac in Japanese), instead of
+  always English. A language you've already picked stays.
+- Translate Into is no longer in the menu: change the language in the
+  panel's header, where it's remembered for the next translations.
+
 ## [0.7.0] - 2026-12-03
 
 ### Added

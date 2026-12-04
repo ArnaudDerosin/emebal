@@ -48,11 +48,6 @@ struct MenuPanel: View {
 
             MenuDivider()
             MenuSectionTitle("Translation")
-            MenuChoice("Translate Into", selection: $settings.targetLanguageID) {
-                ForEach(TargetLanguage.all) { language in
-                    Text(language.displayName).tag(language.id)
-                }
-            }
             MenuChoice("Claude Model", selection: $settings.claudeModel) {
                 ForEach(ClaudeModel.allCases) { model in
                     Text(model.displayName).tag(model)

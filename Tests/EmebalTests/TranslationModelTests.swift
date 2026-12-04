@@ -102,3 +102,25 @@ struct ComposeModelTests {
         #expect(ComposeModel.language(of: "Could you check this page when you have a moment?")?.id == "en")
     }
 }
+
+@Suite("Default target language")
+struct DefaultTargetLanguageTests {
+    @Test func followsTheMacsLanguage() {
+        #expect(TargetLanguage.preferred(from: ["ja-JP", "en-US"]).id == "ja")
+        #expect(TargetLanguage.preferred(from: ["fr-CA"]).id == "fr")
+        #expect(TargetLanguage.preferred(from: ["pt-BR"]).id == "pt")
+        #expect(TargetLanguage.preferred(from: ["zh-Hans-CN"]).id == "zh-Hans")
+    }
+
+    @Test func skipsLanguagesEmebalDoesntTranslateInto() {
+        #expect(TargetLanguage.preferred(from: ["nl-NL", "de-DE"]).id == "de")
+        // Traditional Chinese isn't Simplified Chinese.
+        #expect(TargetLanguage.preferred(from: ["zh-Hant-TW", "ja-JP"]).id == "ja")
+        #expect(TargetLanguage.preferred(from: ["zh-TW"]).id == "en")
+    }
+
+    @Test func otherwiseEnglish() {
+        #expect(TargetLanguage.preferred(from: ["nl-NL"]).id == "en")
+        #expect(TargetLanguage.preferred(from: []).id == "en")
+    }
+}

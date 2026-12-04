@@ -24,6 +24,20 @@ struct TargetLanguage: Identifiable, Hashable, Sendable {
     static let all: [TargetLanguage] = [
         "en", "fr", "ja", "de", "es", "it", "pt", "ko", "zh-Hans",
     ].map(TargetLanguage.init(id:))
+
+    /// The first of the Mac's languages that Emebal translates into, or
+    /// English: what to translate into before the user picks a language.
+    static func preferred(from languages: [String] = Locale.preferredLanguages) -> TargetLanguage {
+        for identifier in languages {
+            // Maximal, so "zh-TW" is read as Traditional Chinese, not as the
+            // Simplified Chinese Emebal translates into.
+            let language = Locale.Language(identifier: Locale.Language(identifier: identifier).maximalIdentifier)
+            if let match = all.first(where: { LanguageDetection.isSame($0.localeLanguage, language) }) {
+                return match
+            }
+        }
+        return TargetLanguage(id: "en")
+    }
 }
 
 enum ClaudeModel: String, CaseIterable, Identifiable, Sendable {
@@ -221,7 +235,7 @@ final class AppSettings {
     }
 
     private init() {
-        targetLanguageID = defaults.string(forKey: Keys.targetLanguage) ?? "en"
+        targetLanguageID = defaults.string(forKey: Keys.targetLanguage) ?? TargetLanguage.preferred().id
         isAppleEnabled = defaults.object(forKey: Keys.appleEnabled) as? Bool ?? true
         isClaudeEnabled = defaults.object(forKey: Keys.claudeEnabled) as? Bool ?? true
         isSourceShown = defaults.object(forKey: Keys.sourceShown) as? Bool ?? true
