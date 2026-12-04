@@ -132,14 +132,26 @@ final class ComposeWindow {
         if window == nil {
             let window = EditingWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 880, height: 540),
-                styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                 backing: .buffered,
                 defer: false
             )
             window.title = String(localized: "Compose")
+            // Like the translation panel: the header has its own close button
+            // (✕, or Esc). The title stays for Mission Control and VoiceOver,
+            // and the window stays titled for its corners, shadow and resizing.
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+            for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+                window.standardWindowButton(button)?.isHidden = true
+            }
+            window.isMovableByWindowBackground = true
+            // With a full-size content view, the frame includes the title bar
+            // but the layout rect doesn't.
+            let titlebarHeight = window.frame.height - window.contentLayoutRect.height
             window.contentMinSize = NSSize(width: 640, height: 360)
             window.isReleasedWhenClosed = false
-            window.contentView = NSHostingView(rootView: ComposeView(model: model, settings: .shared))
+            window.contentView = NSHostingView(rootView: ComposeView(model: model, settings: .shared, titlebarHeight: titlebarHeight))
             // Opens where the user last left it, at the size they gave it.
             if !window.setFrameUsingName(Self.frameName) {
                 window.centerOnScreenUnderMouse()
@@ -169,7 +181,7 @@ private final class EditingWindow: NSWindow {
             case ("a", false): #selector(NSText.selectAll(_:))
             case ("z", false): Selector(("undo:"))
             case ("z", true): Selector(("redo:"))
-            case ("w", false): #selector(NSWindow.performClose(_:))
+            case ("w", false): #selector(NSWindow.close)
             default: nil
             }
             if let action, NSApplication.shared.sendAction(action, to: nil, from: self) {
@@ -184,9 +196,44 @@ struct ComposeView: View {
     @Bindable var model: ComposeModel
     @Bindable var settings: AppSettings
     @FocusState private var isDraftFocused: Bool
+    /// The header is drawn inside the transparent title bar.
+    var titlebarHeight: CGFloat = 0
     @State private var placeholderHeight: CGFloat = 0
 
     var body: some View {
+        VStack(spacing: 12) {
+            header
+            columns
+        }
+        .padding([.horizontal, .bottom], 16)
+        // 12 points from the top of the window, as in the translation panel.
+        .padding(.top, 12 - titlebarHeight)
+        .frame(minWidth: 640, maxWidth: .infinity, minHeight: 360, maxHeight: .infinity)
+        .animation(.snappy(duration: 0.2), value: model.isReplying)
+        .onAppear { isDraftFocused = true }
+        .onChange(of: model.draftFocusRequest) { isDraftFocused = true }
+        .onChange(of: settings.composeFormat) { model.settingsChanged() }
+        .onChange(of: settings.composeTone) { model.settingsChanged() }
+        .onChange(of: settings.composeLanguageID) { model.settingsChanged() }
+    }
+
+    private var header: some View {
+        HStack(spacing: 6) {
+            Image(nsImage: MenuBarIcon.compose)
+                .resizable()
+                .frame(width: 17, height: 17)
+                .foregroundStyle(.primary)
+                .padding(.trailing, 4)
+                .accessibilityHidden(true)
+            Text("Compose")
+                .fontWeight(.medium)
+            Spacer()
+            CloseButton { NSApplication.shared.keyWindow?.close() }
+        }
+        .font(.system(size: 14))
+    }
+
+    private var columns: some View {
         HStack(alignment: .top, spacing: 12) {
             // What the user gives Claude.
             VStack(spacing: 12) {
@@ -200,7 +247,7 @@ struct ComposeView: View {
                         .foregroundStyle(.tertiary)
                     Button("Compose", action: model.compose)
                         .keyboardShortcut(.return, modifiers: .command)
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(ClayButtonStyle())
                         .disabled(!model.canCompose)
                 }
             }
@@ -227,15 +274,6 @@ struct ComposeView: View {
                 .disabled(model.finishedText == nil)
             }
         }
-        .padding(16)
-        .frame(minWidth: 640, maxWidth: .infinity, minHeight: 360, maxHeight: .infinity)
-        .animation(.snappy(duration: 0.2), value: model.isReplying)
-        .onAppear { isDraftFocused = true }
-        .onChange(of: model.draftFocusRequest) { isDraftFocused = true }
-        .onChange(of: settings.composeFormat) { model.settingsChanged() }
-        .onChange(of: settings.composeTone) { model.settingsChanged() }
-        .onChange(of: settings.composeLanguageID) { model.settingsChanged() }
-        .onExitCommand { NSApplication.shared.keyWindow?.close() }
     }
 
     /// Format, tone and language: compact menus, each with an icon so the
@@ -474,5 +512,24 @@ extension ComposePane where Accessory == EmptyView {
         @ViewBuilder footer: @escaping () -> Footer
     ) {
         self.init(title: title, hint: hint, isWorking: isWorking, content: content, accessory: { EmptyView() }, footer: footer)
+    }
+}
+
+/// Emebal's clay, with dark brown text.
+private struct ClayButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Color.emebalOnClay)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .background(
+                configuration.isPressed ? Color.emebalClayPressed : Color.emebalClay,
+                in: RoundedRectangle(cornerRadius: 7)
+            )
+            .opacity(isEnabled ? 1 : 0.4)
+            .contentShape(Rectangle())
     }
 }
