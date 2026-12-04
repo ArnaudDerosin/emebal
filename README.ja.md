@@ -43,25 +43,38 @@ Emebalは、Macのメニューバーで動く、軽くて速い翻訳アプリ�
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src=".github/assets/side-by-side.gif" alt="フランス語のメッセージを英語に翻訳。Appleの翻訳がすぐに表示され、続いてClaudeの翻訳が届く" /><br />
+      <img src=".github/assets/side-by-side.gif" alt="カジュアルな日本語のメッセージを英語に翻訳。Appleの翻訳がすぐに表示され、続いてClaudeの翻訳が届く" /><br />
       <b>2つの翻訳を並べて</b><br />
       Appleのオンデバイス翻訳がすぐに表示され、その横にClaudeの自然な翻訳が、原文のトーンのまま流れるように届きます。
     </td>
     <td width="50%" valign="top">
-      <img src=".github/assets/claude-only.gif" alt="フランス語のメールのClaudeの翻訳だけを表示しているパネル" /><br />
-      <b>Claudeの訳が1秒以内に</b><br />
-      表示する列は自由に選べます。「Claudeを待機させておく」をオンにすると、Claudeの最初の言葉が1秒以内に表示されます。
+      <img src=".github/assets/both-directions.gif" alt="英語のコードレビューを日本語に翻訳。Appleの直訳とClaudeの自然な訳が並んでいる" /><br />
+      <b>どの方向にも</b><br />
+      いちばん読みやすい言語に翻訳できます。直訳ではぎこちない文も、Claudeなら同僚が書いたような自然な文になります。
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <b>メモから文章を作成</b><br />
-      メニューの「作成…」を選び、メモやアイデアの箇条書き、ざっくりした下書きを書いて⌘↩を押すだけ。Claudeが、選んだ言語で、そのまま送れるメールやメッセージ、文書に仕上げます。
+      <img src=".github/assets/compose-tone.gif" alt="同じ下書きを、作成ウインドウでカジュアルなメッセージにしてから、フォーマルなメッセージに書き直している" /><br />
+      <b>ひとつの下書きを、好きなトーンで</b><br />
+      メニューの「作成…」を選び、ざっくりした下書きを書いて、カジュアルからフォーマルまでトーンを選ぶだけ。トーンを変えると、Claudeがその場で書き直します。
+    </td>
+    <td width="50%" valign="top">
+      <img src=".github/assets/compose-reply.gif" alt="日本語のメッセージに、英語のメモから返信。Claudeが丁寧な日本語の返信を書いている" /><br />
+      <b>相手の言語で返信</b><br />
+      届いたメッセージを貼り付けて、自分の言語で返事を書くだけ。Claudeが相手の言語で、場面に合ったトーンの返信に仕上げます。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src=".github/assets/stats.png" alt="統計ウインドウ。今日、今週、これまでの翻訳数、アクティビティ、過去1年、言語、豆知識" /><br />
+      <b>自分の統計</b><br />
+      メニューのバージョン番号をクリックすると、どれだけ、どの言語で翻訳したかがわかります。保存されるのは翻訳の回数と言語だけで、Mac上に残ります。テキストは保存されません。
     </td>
     <td width="50%" valign="top">
       <img src=".github/assets/settings.png" alt="Emebalのメニュー。原文、Appleの翻訳、Claudeのスイッチ、その下にClaudeのモデルとClaudeを待機させておく、文字サイズなど" /><br />
       <b>自分好みに</b><br />
-      Claudeのモデル、表示する列、文字サイズを、すべてメニューバーから変えられます。
+      表示する列、Claudeのモデル、文字サイズを、すべてメニューバーから変えられます。
     </td>
   </tr>
 </table>

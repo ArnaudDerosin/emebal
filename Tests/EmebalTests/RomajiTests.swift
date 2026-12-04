@@ -21,6 +21,9 @@ struct RomajiTests {
         ("勉強しない", "Benkyō shinai"),
         ("安いので買った", "Yasui node katta"),
         ("学校の電話で話す", "Gakkō no denwa de hanasu"),
+        ("リトライ処理を入れる", "Ritorai shori o ireru"),
+        ("考慮されていないようです", "Kōryo sarete inai yō desu"),
+        ("まだ来ていない", "Mada kite inai"),
     ])
     func readings(text: String, expected: String) {
         #expect(Romaji.of(text) == expected)

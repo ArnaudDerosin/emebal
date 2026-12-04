@@ -605,7 +605,7 @@ private struct LanguagesChart: View {
                         .foregroundStyle(.primary)
                         .contentTransition(.numericText(value: Double(hovered?.count ?? total)))
                     if let hovered {
-                        Text(Double(hovered.count) / Double(max(total, 1)), format: .percent.precision(.fractionLength(0)))
+                        Text(share(of: hovered.count))
                     } else {
                         Text("Total")
                     }
@@ -631,7 +631,7 @@ private struct LanguagesChart: View {
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
-                        Text(Double(pair.count) / Double(max(total, 1)), format: .percent.precision(.fractionLength(0)))
+                        Text(share(of: pair.count))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                     }
@@ -672,6 +672,17 @@ private struct LanguagesChart: View {
             if position < end { return pair }
         }
         return pairs.last
+    }
+
+    /// "98%", or "<1%" for a pair used but less than 0.5% of the time, which
+    /// would round to a puzzling 0%.
+    private func share(of count: Int) -> String {
+        let fraction = Double(count) / Double(max(total, 1))
+        let format = FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(0))
+        if count > 0 && fraction < 0.005 {
+            return String(localized: "<\(0.01.formatted(format))")
+        }
+        return fraction.formatted(format)
     }
 
     /// A pair's size on the ring: its count, but at least 3% of the ring, so

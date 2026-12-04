@@ -27,6 +27,13 @@ struct UsageEntry: Codable, Equatable, Sendable {
 }
 
 extension UsageEntry {
+    /// Text already in the language it was "translated" into, like English
+    /// into English: nothing was translated, so it isn't counted.
+    var isSameLanguage: Bool {
+        guard let source else { return false }
+        return LanguageDetection.isSame(Locale.Language(identifier: source), Locale.Language(identifier: target))
+    }
+
     init(text: String, source: Locale.Language?, target: TargetLanguage, trigger: TranslationTrigger, date: Date = .now) {
         self.init(
             date: date,
@@ -61,6 +68,7 @@ final class UsageLog {
     }
 
     func record(_ entry: UsageEntry) {
+        guard !entry.isSameLanguage else { return }
         entries.append(entry)
         save()
     }
@@ -152,6 +160,8 @@ struct UsageStats {
     private let perDay: [Date: Int]
 
     init(entries: [UsageEntry], now: Date = .now, calendar: Calendar = .current) {
+        // Same-language entries saved before they stopped being counted.
+        let entries = entries.filter { !$0.isSameLanguage }
         self.entries = entries
         self.now = now
         self.calendar = calendar

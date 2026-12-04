@@ -203,3 +203,6 @@
 "Couldn't check for updates" = "アップデートを確認できませんでした";
 "GitHub couldn't be reached. Check your connection and try again." = "GitHubに接続できませんでした。インターネット接続を確認して、もう一度お試しください。";
 "OK" = "OK";
+
+/* A language pair used less than 1% of the time, as "<1%". */
+"<%@" = "%@未満";
