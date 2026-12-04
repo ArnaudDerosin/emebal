@@ -185,6 +185,12 @@ unzip it and move **Emebal** to Applications. Emebal isn't notarized by Apple
 yet, so the first time, macOS won't open it: go to
 **System Settings → Privacy & Security** and click **Open Anyway**.
 
+**Updates:** once a day, Emebal asks GitHub whether a newer release is out
+and, if so, shows what's new, with **Download**, **Remind Me Later** and
+**Skip This Version**. A skipped version isn't offered again, unless you
+choose **Check for Updates…** in the menu. Only a request for the latest
+release goes to GitHub, nothing about you or your text.
+
 **Or build from source:**
 
 ```sh

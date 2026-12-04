@@ -14,6 +14,7 @@ struct MenuPanel: View {
 
     /// Read when the panel opens: the user may have changed it in System Settings.
     @State private var isAccessibilityAllowed = DoubleCopyMonitor.isTrusted
+    private let updates = UpdateChecker.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -36,6 +37,14 @@ struct MenuPanel: View {
             .padding(.horizontal, menuInset)
             .padding(.vertical, 6)
 
+            if let release = updates.available, !updates.isSkipped(release) {
+                MenuDivider()
+                MenuAction("Emebal \(release.version) Is Available…", icon: NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: nil)) {
+                    closeMenu()
+                    updates.showUpdate()
+                }
+            }
+
             MenuDivider()
             MenuAction("Translate Clipboard", icon: MenuBarIcon.wedges) {
                 closeMenu()
@@ -47,26 +56,26 @@ struct MenuPanel: View {
             }
 
             MenuDivider()
+            // The columns, in the same order as in the panel. Claude's own
+            // settings sit under its switch, and only while it's on.
             MenuSectionTitle("Translation")
-            MenuChoice("Claude Model", selection: $settings.claudeModel) {
-                ForEach(ClaudeModel.allCases) { model in
-                    Text(model.displayName).tag(model)
-                }
-            }
-            .disabled(!settings.isClaudeEnabled)
-            MenuSwitch(
-                "Keep Claude Ready",
-                detail: "Faster translations · uses about 270 MB of memory",
-                isOn: $settings.keepsClaudeReady
-            )
-            .disabled(!settings.isClaudeEnabled)
-
-            MenuDivider()
-            // In the same order as the columns in the panel.
-            MenuSectionTitle("Columns")
             MenuSwitch("Original", isOn: $settings.isSourceShown)
             MenuSwitch("Apple Translation", isOn: $settings.isAppleEnabled)
             MenuSwitch("Claude", isOn: $settings.isClaudeEnabled)
+            Reveal(isShown: settings.isClaudeEnabled) {
+                MenuSubgroup {
+                    MenuChoice("Model", selection: $settings.claudeModel) {
+                        ForEach(ClaudeModel.allCases) { model in
+                            Text(model.displayName).tag(model)
+                        }
+                    }
+                    MenuSwitch(
+                        "Keep Claude Ready",
+                        detail: "Faster translations · uses about 270 MB of memory",
+                        isOn: $settings.keepsClaudeReady
+                    )
+                }
+            }
 
             MenuDivider()
             MenuSectionTitle("Panel")
@@ -86,6 +95,11 @@ struct MenuPanel: View {
                 get: { loginItem.isEnabled },
                 set: { loginItem.setEnabled($0) }
             ))
+            MenuAction(updates.isChecking ? "Checking for Updates…" : "Check for Updates…") {
+                closeMenu()
+                Task { await updates.check() }
+            }
+            .disabled(updates.isChecking)
             if !isAccessibilityAllowed {
                 MenuAction("Allow Accessibility to Use ⌘C C…") {
                     closeMenu()
@@ -101,6 +115,7 @@ struct MenuPanel: View {
         }
         .padding(.vertical, 5)
         .frame(width: 290)
+        .animation(.smooth(duration: 0.28), value: settings.isClaudeEnabled)
         .onAppear {
             loginItem.refresh()
             isAccessibilityAllowed = DoubleCopyMonitor.isTrusted
@@ -153,6 +168,63 @@ private struct MenuRow<Control: View>: View {
         }
         .padding(.horizontal, menuInset)
         .padding(.vertical, 4)
+    }
+}
+
+/// Opens and closes its content by its height, which also grows and shrinks
+/// the menu with it, frame by frame. (A transition would only move the rows,
+/// and the menu would jump to its new height at once.)
+private struct Reveal<Content: View>: View {
+    let isShown: Bool
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        RevealFrame(progress: isShown ? 1 : 0, content: content)
+            .accessibilityHidden(!isShown)
+            .allowsHitTesting(isShown)
+            .disabled(!isShown)
+    }
+}
+
+private struct RevealFrame<Content: View>: View, @preconcurrency Animatable {
+    var progress: CGFloat
+    @ViewBuilder let content: () -> Content
+    @State private var height: CGFloat = 0
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        content()
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            // The rows fade in once they're mostly uncovered, and out first.
+            .opacity(Double(max(0, progress * 1.6 - 0.6)))
+            .frame(height: progress >= 1 ? nil : height * progress, alignment: .top)
+            .clipped()
+    }
+}
+
+/// Settings that belong to the row above: indented, with a thin clay line
+/// on their left.
+private struct MenuSubgroup<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            content()
+        }
+        .padding(.leading, 12)
+        .overlay(alignment: .leading) {
+            Capsule()
+                .fill(Color.emebalClay)
+                .frame(width: 2)
+                .padding(.vertical, 5)
+                .padding(.leading, menuInset)
+        }
+        .clipped()
     }
 }
 

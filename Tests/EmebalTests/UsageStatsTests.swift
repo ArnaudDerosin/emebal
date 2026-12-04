@@ -172,6 +172,28 @@ struct UsageStatsTests {
         #expect(pairs[2].isOther)
         #expect(Self.stats(Array(entries.prefix(5))).languagePairs(limit: 2).count == 2)
     }
+
+    @Test("Counts variants of a language together, but not different scripts")
+    func languageVariants() {
+        let entries = [
+            Self.entry(Self.now, "zh", "en"), Self.entry(Self.now, "zh-Hans", "en"),
+            Self.entry(Self.now, "zh-TW", "en"), Self.entry(Self.now, "zh-Hant", "en"), Self.entry(Self.now, "zh-Hant-HK", "en"),
+            Self.entry(Self.now, "pt-BR", "en-US"), Self.entry(Self.now, "pt-PT", "en"),
+        ]
+        let pairs = Self.stats(entries).languagePairs(limit: 10)
+        #expect(pairs.map(\.count) == [3, 2, 2])
+        #expect(Set(pairs.map(\.source)) == ["zh-Hant", "zh-Hans", "pt"])
+        #expect(pairs.allSatisfy { $0.target == "en" })
+    }
+
+    @Test("Never gives two language pairs the same name")
+    func distinctNames() {
+        let sources = ["zh", "zh-TW", "zh-HK", "zh-Hans", "en", "en-GB", "pt-BR", "pt-PT", "sr", "sr-Latn", "ja", "ko", "fr-CA", "fr"]
+        let entries = sources.map { Self.entry(Self.now, $0, "en") }
+        let pairs = Self.stats(entries).languagePairs(limit: 100)
+        let names = pairs.map(\.name)
+        #expect(Set(names).count == names.count, "\(names)")
+    }
 }
 
 @MainActor

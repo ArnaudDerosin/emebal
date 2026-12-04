@@ -13,8 +13,6 @@ final class StatsWindow: NSObject, NSWindowDelegate {
 
     func show() {
         if window == nil {
-            let hosting = NSHostingView(rootView: StatsView(log: .shared))
-            hosting.sizingOptions = [.preferredContentSize]
             let window = NSWindow(
                 contentRect: .zero,
                 styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
@@ -26,7 +24,19 @@ final class StatsWindow: NSObject, NSWindowDelegate {
             // Mission Control and VoiceOver.
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
+            // Like the translation panel and Compose: the header has its own
+            // close button (✕, or Esc).
+            for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+                window.standardWindowButton(button)?.isHidden = true
+            }
+            window.isMovableByWindowBackground = true
             window.isReleasedWhenClosed = false
+            // With a full-size content view, the frame includes the title bar
+            // but the layout rect doesn't, so the difference is its height.
+            window.setContentSize(NSSize(width: 400, height: 300))
+            let titlebarHeight = window.frame.height - window.contentLayoutRect.height
+            let hosting = NSHostingView(rootView: StatsView(log: .shared, titlebarHeight: titlebarHeight))
+            hosting.sizingOptions = [.preferredContentSize]
             window.contentView = hosting
             window.delegate = self
             self.window = window
@@ -60,22 +70,20 @@ final class StatsWindow: NSObject, NSWindowDelegate {
     }
 }
 
-/// The blue of the charts, a step lighter in dark mode, from the validated
-/// chart palette (see `languageColors`).
-private let chartBlue = Color(nsColor: NSColor(name: nil) { appearance in
-    appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        ? NSColor(srgbRed: 0x39 / 255, green: 0x87 / 255, blue: 0xE5 / 255, alpha: 1)
-        : NSColor(srgbRed: 0x2A / 255, green: 0x78 / 255, blue: 0xD6 / 255, alpha: 1)
-})
-
-/// Language pairs, in a fixed order, checked to stay distinct for color-blind
-/// readers in light and dark mode. "Other" is gray.
+/// Language pairs, in a fixed order, around Emebal's clay: clay, blue,
+/// terracotta and teal, each neighbor clearly different. Checked to stay
+/// distinct for color-blind readers, and against the cards, in light and dark
+/// mode (dark steps are lighter).
+/// "Other" is gray.
 private let languageColors: [(light: UInt32, dark: UInt32)] = [
-    (0x2A78D6, 0x3987E5), // blue
-    (0xEB6834, 0xD95926), // orange
-    (0x1BAF7A, 0x199E70), // aqua
-    (0xEDA100, 0xC98500), // yellow
+    (0xB07A30, 0xC08A45), // clay
+    (0x2F6BD0, 0x5A8FE6), // blue
+    (0xD94F2B, 0xE8673F), // terracotta
+    (0x0E8C7C, 0x34AE9F), // teal
 ]
+
+/// The clay of the activity bars and the heatmap: the first language color.
+private let chartClay = color(languageColors[0])
 
 private func color(_ pair: (light: UInt32, dark: UInt32)) -> Color {
     func ns(_ hex: UInt32) -> NSColor {
@@ -93,6 +101,8 @@ private func color(_ pair: (light: UInt32, dark: UInt32)) -> Color {
 
 struct StatsView: View {
     let log: UsageLog
+    /// The header is drawn inside the hidden title bar, as in the other windows.
+    var titlebarHeight: CGFloat = 0
     @State private var period: StatsPeriod = .week
     /// Off until the window appears, so the numbers count up and the bars grow.
     @State private var hasAppeared = false
@@ -101,8 +111,9 @@ struct StatsView: View {
     @State private var heatmapYear: Int?
 
     /// `hasAppeared` starts on for previews and renders, which don't animate.
-    init(log: UsageLog, hasAppeared: Bool = false) {
+    init(log: UsageLog, titlebarHeight: CGFloat = 0, hasAppeared: Bool = false) {
         self.log = log
+        self.titlebarHeight = titlebarHeight
         _hasAppeared = State(initialValue: hasAppeared)
     }
 
@@ -161,28 +172,32 @@ struct StatsView: View {
                 footer
             }
         }
-        .padding(.horizontal, 20)
-        // Just below the window's close, minimize and zoom buttons.
-        .padding(.top, 28)
-        .padding(.bottom, 18)
+        .padding([.horizontal, .bottom], 20)
+        // 12 points from the top of the window, like the translation panel and
+        // Compose. The window's size still counts the title bar, so only the
+        // content moves.
+        .padding(.top, 12 - titlebarHeight)
         .frame(width: 680)
         .fixedSize(horizontal: false, vertical: true)
         .onAppear {
             withAnimation(.smooth(duration: 0.8)) { hasAppeared = true }
         }
         .onDisappear { hasAppeared = false }
-        .onExitCommand { NSApplication.shared.keyWindow?.close() }
     }
 
     private func header(_ stats: UsageStats) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("Translation Stats")
-                .font(.title2.weight(.bold))
-            if let first = stats.firstDate {
-                Text("Since \(first, format: .dateTime.day().month(.wide).year())")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Translation Stats")
+                    .font(.title2.weight(.bold))
+                if let first = stats.firstDate {
+                    Text("Since \(first, format: .dateTime.day().month(.wide).year())")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
             }
+            Spacer()
+            CloseButton { NSApplication.shared.keyWindow?.close() }
         }
     }
 
@@ -319,8 +334,22 @@ private struct ActivityChart: View {
                         y: .value("Translations", hasAppeared ? bar.count : 0),
                         width: .ratio(0.6)
                     )
-                    .foregroundStyle(chartBlue.opacity(shown == nil || shown == bar ? 1 : 0.4))
+                    .foregroundStyle(chartClay.opacity(shown == nil || shown == bar ? 1 : 0.4))
                     .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4))
+                }
+
+                // An invisible point at the tallest bar's final height, there
+                // from the start: the scale stays put while the bars grow from
+                // the bottom. (With every bar at 0, the chart would center its
+                // scale on 0, and the bars would seem to grow from the middle.)
+                if let tallest = bars.map(\.count).max(), tallest > 0 {
+                    PointMark(
+                        x: .value("Time", bars[0].start, unit: period.barUnit),
+                        y: .value("Translations", tallest)
+                    )
+                    .symbolSize(0)
+                    .opacity(0)
+                    .accessibilityHidden(true)
                 }
 
                 // An invisible point on top of the hovered bar, centered on
@@ -534,7 +563,7 @@ private struct YearHeatmap: View {
 
     private func square(level: Int) -> some View {
         RoundedRectangle(cornerRadius: 2)
-            .fill(level == 0 ? AnyShapeStyle(.quaternary) : AnyShapeStyle(chartBlue.opacity([0, 0.3, 0.55, 0.8, 1][level])))
+            .fill(level == 0 ? AnyShapeStyle(.quaternary) : AnyShapeStyle(chartClay.opacity([0, 0.3, 0.55, 0.8, 1][level])))
             .frame(width: cell, height: cell)
     }
 }
@@ -556,7 +585,7 @@ private struct LanguagesChart: View {
                 )
                 .cornerRadius(3)
                 .foregroundStyle(colorOf(pair).opacity(hovered == nil || hovered == pair ? 1 : 0.4))
-                .accessibilityLabel(name(of: pair))
+                .accessibilityLabel(pair.name)
             }
             .frame(width: size, height: size)
             .onContinuousHover { phase in
@@ -598,7 +627,7 @@ private struct LanguagesChart: View {
                         RoundedRectangle(cornerRadius: 2)
                             .fill(colorOf(pair))
                             .frame(width: 10, height: 10)
-                        Text(name(of: pair))
+                        Text(pair.name)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
@@ -649,7 +678,8 @@ private struct LanguagesChart: View {
     /// a pair used once still shows (and can be pointed at) next to one used
     /// hundreds of times. The percentages shown stay the real ones.
     private func weight(of pair: UsageStats.LanguagePair) -> CGFloat {
-        max(CGFloat(pair.count), CGFloat(total) * 0.03)
+        // Small languages get a slice wide enough to see their color.
+        max(CGFloat(pair.count), CGFloat(total) * 0.05)
     }
 
     private func colorOf(_ pair: UsageStats.LanguagePair) -> Color {
@@ -658,15 +688,6 @@ private struct LanguagesChart: View {
         }
         return color(languageColors[index])
     }
-
-    private func name(of pair: UsageStats.LanguagePair) -> String {
-        guard let target = pair.target else { return String(localized: "Other") }
-        let source = pair.source
-            .map { LanguageDetection.name(of: Locale.Language(identifier: $0)) }
-            ?? String(localized: "Unknown language")
-        let targetName = LanguageDetection.name(of: Locale.Language(identifier: target))
-        return String(localized: "\(source) → \(targetName)")
-    }
 }
 
 private struct FunFacts: View {
@@ -674,20 +695,20 @@ private struct FunFacts: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Fact(icon: "flame.fill", tint: .orange, title: "Streak") {
+            Fact(icon: "flame.fill", tint: color(languageColors[2]), title: "Streak") {
                 Text("^[\(stats.currentStreak) day](inflect: true)")
             } detail: {
                 Text("Longest: ^[\(stats.longestStreak) day](inflect: true)")
             }
             if let hour = stats.busiestHour,
                let time = stats.calendar.date(bySettingHour: hour, minute: 0, second: 0, of: stats.now) {
-                Fact(icon: "clock.fill", tint: .purple, title: "Busiest Hour") {
+                Fact(icon: "clock.fill", tint: color(languageColors[1]), title: "Busiest Hour") {
                     Text(time, format: .dateTime.hour().minute())
                 } detail: {
                     Text("When you translate the most")
                 }
             }
-            Fact(icon: "book.closed.fill", tint: .teal, title: "Characters Translated") {
+            Fact(icon: "book.closed.fill", tint: chartClay, title: "Characters Translated") {
                 Text(stats.characters, format: .number)
             } detail: {
                 switch stats.textAmount {
@@ -709,10 +730,12 @@ private struct Fact<Value: View, Detail: View>: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
+            // On a soft disc of its own color, like a stamp in the clay.
             Image(systemName: icon)
-                .font(.title)
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(tint)
-                .frame(width: 32)
+                .frame(width: 36, height: 36)
+                .background(tint.opacity(0.16), in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)

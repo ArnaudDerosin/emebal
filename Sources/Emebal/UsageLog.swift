@@ -121,6 +121,17 @@ struct UsageStats {
         let count: Int
         var isOther: Bool { target == nil }
         var id: String { isOther ? "other" : "\(source ?? "?")>\(target ?? "")" }
+
+        /// "Japanese → English", "Other", or "Unknown language → English"
+        /// when the source wasn't detected.
+        var name: String {
+            guard let target else { return String(localized: "Other") }
+            let sourceName = source
+                .map { LanguageDetection.name(of: Locale.Language(identifier: $0)) }
+                ?? String(localized: "Unknown language")
+            let targetName = LanguageDetection.name(of: Locale.Language(identifier: target))
+            return String(localized: "\(sourceName) → \(targetName)")
+        }
     }
 
     /// How much text that is, in something easier to picture.
@@ -311,8 +322,14 @@ struct UsageStats {
             let source: String?
             let target: String
         }
+        // One key per language as it's named: "en-US" and "en" together,
+        // "pt-BR" and "pt-PT" together, but Simplified ("zh") and Traditional
+        // ("zh-TW") Chinese apart, as their names are.
+        func key(_ identifier: String) -> String {
+            LanguageDetection.identifier(of: Locale.Language(identifier: identifier))
+        }
         let counts = entries.reduce(into: [Key: Int]()) { counts, entry in
-            counts[Key(source: entry.source, target: entry.target), default: 0] += 1
+            counts[Key(source: entry.source.map(key), target: key(entry.target)), default: 0] += 1
         }
         let sorted = counts.sorted { a, b in
             a.value != b.value ? a.value > b.value : "\(a.key.source ?? "")\(a.key.target)" < "\(b.key.source ?? "")\(b.key.target)"
