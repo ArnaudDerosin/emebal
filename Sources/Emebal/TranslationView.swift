@@ -20,7 +20,7 @@ struct TranslationView: View {
                 originalRow
             }
         }
-        .padding([.horizontal, .bottom], 14)
+        .padding([.horizontal, .bottom], 16)
         // Draw the header inside the title bar, 12 points from the top. The
         // window's size still counts the title bar, so only the content moves.
         .padding(.top, 12 - layout.titlebarHeight)

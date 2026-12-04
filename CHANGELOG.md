@@ -40,6 +40,8 @@ All notable changes to Emebal are listed here. The format follows
   and clay, blue, terracotta and teal for the languages, still easy to tell
   apart for color-blind readers. Small languages get a wider slice, so their
   color shows, and the Fun Facts icons sit on soft discs of their color.
+- The translation panel, Compose, the statistics and the update windows all
+  have the same margins.
 
 ### Fixed
 

@@ -172,7 +172,7 @@ struct StatsView: View {
                 footer
             }
         }
-        .padding([.horizontal, .bottom], 20)
+        .padding([.horizontal, .bottom], 16)
         // 12 points from the top of the window, like the translation panel and
         // Compose. The window's size still counts the title bar, so only the
         // content moves.
