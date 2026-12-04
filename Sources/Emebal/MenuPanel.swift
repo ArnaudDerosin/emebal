@@ -306,8 +306,15 @@ private struct ClaySegments<Value: Hashable>: View {
             ForEach(options, id: \.value) { option in
                 let isSelected = option.value == selection
                 Button { selection = option.value } label: {
-                    Text(option.name)
-                        .font(.system(size: pointSize(option.value), weight: isSelected ? .semibold : .regular))
+                    // As wide as in bold whether chosen or not, so choosing
+                    // another one doesn't shift the others.
+                    ZStack {
+                        Text(option.name)
+                            .font(.system(size: pointSize(option.value), weight: .semibold))
+                            .hidden()
+                        Text(option.name)
+                            .font(.system(size: pointSize(option.value), weight: isSelected ? .semibold : .regular))
+                    }
                         .foregroundStyle(isSelected ? AnyShapeStyle(Color.emebalOnClay) : AnyShapeStyle(.primary))
                         .padding(.horizontal, 8)
                         // The same height for all, whatever their text size.
