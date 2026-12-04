@@ -59,7 +59,7 @@ Emebalは、Macのメニューバーで動く、軽くて速い翻訳アプリ�
       メニューの「作成…」を選び、メモやアイデアの箇条書き、ざっくりした下書きを書いて⌘↩を押すだけ。Claudeが、選んだ言語で、そのまま送れるメールやメッセージ、文書に仕上げます。
     </td>
     <td width="50%" valign="top">
-      <img src=".github/assets/settings.png" alt="Emebalのメニュー。Claudeのモデル、Claudeを待機させておく、表示する列、文字サイズなど" /><br />
+      <img src=".github/assets/settings.png" alt="Emebalのメニュー。原文、Appleの翻訳、Claudeのスイッチ、その下にClaudeのモデルとClaudeを待機させておく、文字サイズなど" /><br />
       <b>自分好みに</b><br />
       Claudeのモデル、表示する列、文字サイズを、すべてメニューバーから変えられます。
     </td>
