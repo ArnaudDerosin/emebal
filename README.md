@@ -49,25 +49,38 @@ small panel, right where you're working.
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src=".github/assets/side-by-side.gif" alt="A French message translated into English: Apple's translation appears at once, then Claude's" /><br />
+      <img src=".github/assets/side-by-side.gif" alt="A casual Japanese message translated into English: Apple's translation appears at once, then Claude's" /><br />
       <b>Translate side by side</b><br />
       Apple's on-device translation appears at once, and Claude's natural one streams in next to it, in the original tone.
     </td>
     <td width="50%" valign="top">
-      <img src=".github/assets/claude-only.gif" alt="A panel showing only Claude's translation of a French email, streaming in" /><br />
-      <b>Claude, in under a second</b><br />
-      Show only the columns you need. With Keep Claude Ready on, Claude's first words appear in under a second.
+      <img src=".github/assets/both-directions.gif" alt="An English code review translated into Japanese: Apple's literal translation next to Claude's natural one" /><br />
+      <b>Any direction</b><br />
+      Translate into the language you read best. Where a word-for-word translation stumbles, Claude writes it the way a colleague would.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <b>Compose from rough notes</b><br />
-      Choose Compose… in the menu, jot down notes, a list of ideas or a quick draft, and press ⌘↩. Claude turns it into a finished email, message or document, in the language you choose.
+      <img src=".github/assets/compose-tone.gif" alt="Compose turning the same rough draft into a casual message, then a formal one" /><br />
+      <b>One draft, any tone</b><br />
+      Choose Compose… in the menu, jot down a rough draft and pick a tone, from Casual to Formal. Switch tones and Claude rewrites it on the spot.
+    </td>
+    <td width="50%" valign="top">
+      <img src=".github/assets/compose-reply.gif" alt="Compose replying to a Japanese message from notes written in English: Claude writes a polite reply in Japanese" /><br />
+      <b>Reply in their language</b><br />
+      Paste the message you got and type your answer in your own language. Claude replies in theirs, in a tone that fits.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src=".github/assets/stats.png" alt="The statistics window: translations today, this week and in all, activity, the past year, languages and fun facts" /><br />
+      <b>Your statistics</b><br />
+      Click the version number in the menu to see how much you translate, and in which languages. Only the number of translations and their languages are kept, on your Mac, never your text.
     </td>
     <td width="50%" valign="top">
       <img src=".github/assets/settings.png" alt="Emebal's menu: the Original, Apple Translation and Claude switches, Claude's model and Keep Claude Ready under Claude, text size and more" /><br />
       <b>Make it yours</b><br />
-      Pick the Claude model, the columns to show and the text size, all from the menu bar.
+      Pick the columns to show, the Claude model and the text size, all from the menu bar.
     </td>
   </tr>
 </table>
