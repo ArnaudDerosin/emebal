@@ -6,6 +6,8 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-04
+
 ### Fixed
 
 - The statistics no longer count text already in the language it's
@@ -240,7 +242,8 @@ The first release of Emebal: select text anywhere, hold ⌘ and press C twice
 - `./scripts/build-app.sh --install` builds Emebal and installs it in
   Applications.
 
-[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.8.1
 [0.8.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.8.0
 [0.7.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.7.0
 [0.6.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.6.0
