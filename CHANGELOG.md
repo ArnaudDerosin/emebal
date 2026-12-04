@@ -8,6 +8,14 @@ All notable changes to Emebal are listed here. The format follows
 
 ### Changed
 
+- The Compose window has the same header as the translation panel: its icon
+  and title on the left and a ✕ on the right to close it (or Esc), instead
+  of the standard window buttons.
+- The Compose button, the switches and the Text Size choice in the menu are
+  in Emebal's clay color, from the app icon.
+- Text Size in the menu shows Small, Medium and Large each at its own size.
+- With your Mac's accent color set to Multicolor (the default), Emebal's
+  lists, text selection and focus rings are in a darker clay instead of blue.
 - The language to translate into starts as your Mac's language, if Emebal
   translates into it (for example Japanese on a Mac in Japanese), instead of
   always English. A language you've already picked stays.
