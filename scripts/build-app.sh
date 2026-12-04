@@ -28,6 +28,17 @@ cp Resources/Emebal.icns "$APP/Contents/Resources/Emebal.icns"
 # the user's language, so adding a language needs no code change.
 cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/"
 
+# Emebal's accent color, a dark clay: with the Mac's accent color set to
+# Multicolor (the default), menus, selections and focus rings use it instead
+# of blue. Compiling the asset catalog needs Xcode; without it, they stay blue.
+if ACTOOL="$(xcrun --find actool 2>/dev/null)"; then
+  "$ACTOOL" Resources/Assets.xcassets --compile "$APP/Contents/Resources" \
+    --platform macosx --minimum-deployment-target 15.0 \
+    --output-partial-info-plist "$(mktemp -t emebal-assets)" >/dev/null
+else
+  echo "warning: actool not found (install Xcode): building without the accent color" >&2
+fi
+
 # macOS ties the Accessibility permission to the app's signature. An ad-hoc
 # signature changes on every build, so the permission is lost after each
 # rebuild. Set EMEBAL_SIGN_IDENTITY to a stable code-signing identity (for

@@ -76,15 +76,13 @@ struct MenuPanel: View {
             MenuDivider()
             MenuSectionTitle("Panel")
             MenuRow("Text Size") {
-                Picker("Text Size", selection: $settings.textSize) {
-                    ForEach(TextSize.allCases) { size in
-                        Text(size.displayName).tag(size)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .controlSize(.small)
-                .fixedSize()
+                ClaySegments(
+                    "Text Size",
+                    selection: $settings.textSize,
+                    options: TextSize.allCases.map { ($0, $0.displayName) },
+                    // Each name at a size of its own, to show what it does.
+                    pointSize: { [.small: 10, .medium: 11.5, .large: 13][$0] ?? 11 }
+                )
             }
             MenuSwitch("Close When Clicking Outside", isOn: $settings.closesOnClickOutside)
 
@@ -180,6 +178,7 @@ private struct MenuSwitch: View {
         MenuRow(title, detail: detail) {
             Toggle(title, isOn: $isOn)
                 .toggleStyle(.switch)
+                .tint(.emebalClay)
                 .labelsHidden()
                 .controlSize(.mini)
         }
@@ -279,5 +278,62 @@ private struct MenuDivider: View {
         Divider()
             .padding(.horizontal, menuInset - 4)
             .padding(.vertical, 5)
+    }
+}
+
+/// A segmented control whose chosen segment is in Emebal's clay, like the
+/// switches. (A native segmented control can't be given a color on macOS.)
+private struct ClaySegments<Value: Hashable>: View {
+    let title: LocalizedStringKey
+    @Binding var selection: Value
+    let options: [(value: Value, name: String)]
+    var pointSize: (Value) -> CGFloat = { _ in 11 }
+
+    init(
+        _ title: LocalizedStringKey,
+        selection: Binding<Value>,
+        options: [(Value, String)],
+        pointSize: @escaping (Value) -> CGFloat = { _ in 11 }
+    ) {
+        self.title = title
+        self._selection = selection
+        self.options = options.map { (value: $0.0, name: $0.1) }
+        self.pointSize = pointSize
+    }
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options, id: \.value) { option in
+                let isSelected = option.value == selection
+                Button { selection = option.value } label: {
+                    // As wide as in bold whether chosen or not, so choosing
+                    // another one doesn't shift the others.
+                    ZStack {
+                        Text(option.name)
+                            .font(.system(size: pointSize(option.value), weight: .semibold))
+                            .hidden()
+                        Text(option.name)
+                            .font(.system(size: pointSize(option.value), weight: isSelected ? .semibold : .regular))
+                    }
+                        .foregroundStyle(isSelected ? AnyShapeStyle(Color.emebalOnClay) : AnyShapeStyle(.primary))
+                        .padding(.horizontal, 8)
+                        // The same height for all, whatever their text size.
+                        .frame(height: 19)
+                        .background(
+                            isSelected ? AnyShapeStyle(Color.emebalClay) : AnyShapeStyle(.clear),
+                            in: RoundedRectangle(cornerRadius: 5)
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
+        .fixedSize()
+        .animation(.snappy(duration: 0.15), value: selection)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
     }
 }
