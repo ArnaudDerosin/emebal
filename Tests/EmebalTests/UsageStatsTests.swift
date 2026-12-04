@@ -186,6 +186,17 @@ struct UsageStatsTests {
         #expect(pairs.allSatisfy { $0.target == "en" })
     }
 
+    @Test("Doesn't count text already in the target language")
+    func sameLanguage() {
+        let entries = [
+            Self.entry(Self.now, "en", "en"), Self.entry(Self.now, "en-GB", "en"),
+            Self.entry(Self.now, "zh-Hant", "zh-Hans"), Self.entry(Self.now, "ja", "en"),
+        ]
+        let stats = Self.stats(entries)
+        #expect(stats.total == 2)
+        #expect(stats.languagePairs(limit: 10).map(\.source) == ["ja", "zh-Hant"])
+    }
+
     @Test("Never gives two language pairs the same name")
     func distinctNames() {
         let sources = ["zh", "zh-TW", "zh-HK", "zh-Hans", "en", "en-GB", "pt-BR", "pt-PT", "sr", "sr-Latn", "ja", "ko", "fr-CA", "fr"]

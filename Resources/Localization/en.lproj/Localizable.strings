@@ -24,6 +24,9 @@
 "7 Days" = "7 Days";
 
 /* StatsView.swift */
+"<%@" = "<%@";
+
+/* StatsView.swift */
 "^[%lld day](inflect: true)" = "^[%lld day](inflect: true)";
 
 /* StatsView.swift */

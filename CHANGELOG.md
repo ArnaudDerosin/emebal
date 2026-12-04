@@ -6,6 +6,14 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The statistics no longer count text already in the language it's
+  translated into, like English into English.
+- Languages used less than 1% of the time show "<1%" instead of "0%".
+- Romaji reads split words correctly: "Ritorai shori" (not "Ri torai"), "sarete
+  inai yō desu" (not "sarete i nai you desu").
+
 ## [0.8.0] - 2026-12-04
 
 ### Added

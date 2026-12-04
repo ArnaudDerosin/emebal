@@ -175,12 +175,22 @@ enum Romaji {
         if suffixes.contains(token.surface) { return true }
         // The polite prefix: "お金" is "okane".
         if previous.surface == "お" || previous.surface == "ご" { return true }
-        // し, さ, せ: forms of する, as in "追加した".
-        let isVerb = previous.hasKanji || previousWasEnding || ["し", "さ", "せ"].contains(previous.surface)
+        // A katakana word split after its first letter: "リトライ" is
+        // "ritorai", not "ri torai".
+        if previous.surface.count == 1 && isKatakana(previous.surface) && isKatakana(token.surface) { return true }
+        // "ようです" after a negative is a word of its own: "inai yō desu".
+        if token.surface == "よう" && previous.surface == "ない" { return false }
+        // し, さ, せ: forms of する, as in "追加した"; い, of いる, as in
+        // "していない" ("shite inai").
+        let isVerb = previous.hasKanji || previousWasEnding || ["し", "さ", "せ", "い"].contains(previous.surface)
         if inflections.contains(token.surface) { return isVerb }
         // "読んで", "飛んだ": で and だ after ん, but "学校で" stays apart.
         if token.surface == "で" || token.surface == "だ" { return isVerb && previous.surface.hasSuffix("ん") }
         return false
+    }
+
+    private static func isKatakana(_ text: String) -> Bool {
+        text.unicodeScalars.allSatisfy { (0x30A0...0x30FF).contains($0.value) }
     }
 
     /// One word in romaji, before `tidy`.
@@ -218,6 +228,8 @@ enum Romaji {
     /// Where the tokenizer's usual reading isn't the everyday one.
     private static let specialReadings: [String: String] = [
         "私": "watashi",
+        // "ようです", "食べよう": a long ō, though written in kana.
+        "よう": "yō",
     ]
 
     /// Small kana: "vu~aiorin" → "vaiorin", "u~iki" → "wiki", "ne~e" → "nē".
