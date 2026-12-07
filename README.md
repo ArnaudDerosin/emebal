@@ -267,6 +267,27 @@ EMEBAL_SIGN_IDENTITY="Emebal Local Signing" ./scripts/build-app.sh --install
 
 </details>
 
+### From other apps and scripts
+
+Open an `emebal://translate` link to show a translation without ⌘C C, from a
+script, an editor or Shortcuts. Put the text, percent-encoded, after `text=`;
+without `text`, Emebal translates the clipboard.
+
+```sh
+open "emebal://translate?text=Bonjour%20le%20monde"
+```
+
+For example, in Emacs, to translate the last text you killed or copied:
+
+```elisp
+(defun emebal-translate-kill ()
+  "Show the last kill in Emebal."
+  (interactive)
+  (call-process "open" nil 0 nil
+                (concat "emebal://translate?text="
+                        (url-hexify-string (current-kill 0)))))
+```
+
 ### Troubleshooting
 
 **No Emebal icon in the menu bar:** Emebal has no window, only a menu-bar
