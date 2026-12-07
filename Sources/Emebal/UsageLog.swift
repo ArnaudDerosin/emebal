@@ -7,6 +7,8 @@ enum TranslationTrigger: String, Codable, Sendable {
     case shortcut
     /// Translate Clipboard, in the menu.
     case menu
+    /// An emebal://translate link, opened by another app or a script.
+    case url
 }
 
 /// One translation, as counted for the statistics. The text itself is never

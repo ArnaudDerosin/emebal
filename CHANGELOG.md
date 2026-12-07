@@ -6,6 +6,12 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Translate from other apps:** opening an `emebal://translate?text=…` link
+  shows its text's translation, so scripts and editors such as Emacs can use
+  Emebal without ⌘C C. Without `text`, Emebal translates the clipboard.
+
 ## [0.8.1] - 2026-12-04
 
 ### Fixed

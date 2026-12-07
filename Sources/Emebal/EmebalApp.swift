@@ -57,12 +57,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ReadyClaude.shared.stop()
     }
 
+    func application(_ application: NSApplication, open urls: [URL]) {
+        // Only the last link counts: one panel shows one translation.
+        guard let link = urls.lazy.compactMap(TranslateLink.init(url:)).last else { return }
+        switch link {
+        case .text(let text):
+            translate(text, trigger: .url)
+        case .clipboard:
+            guard let text = clipboardText() else { return }
+            translate(text, trigger: .url)
+        }
+    }
+
     func translateClipboard() {
+        guard let text = clipboardText() else { return }
+        translate(text, trigger: .menu)
+    }
+
+    private func clipboardText() -> String? {
         guard let text = NSPasteboard.general.string(forType: .string)?
             .trimmingCharacters(in: .whitespacesAndNewlines),
             !text.isEmpty
-        else { return }
-        translate(text, trigger: .menu)
+        else { return nil }
+        return text
     }
 
     func showStats() {
