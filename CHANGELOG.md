@@ -6,6 +6,8 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-12
+
 ### Added
 
 - **Translate from other apps:** opening an `emebal://translate?text=…` link
@@ -249,7 +251,8 @@ The first release of Emebal: select text anywhere, hold ⌘ and press C twice
 - `./scripts/build-app.sh --install` builds Emebal and installs it in
   Applications.
 
-[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.9.0
 [0.8.1]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.8.1
 [0.8.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.8.0
 [0.7.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.7.0
