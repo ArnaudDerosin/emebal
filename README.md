@@ -267,6 +267,30 @@ EMEBAL_SIGN_IDENTITY="Emebal Local Signing" ./scripts/build-app.sh --install
 
 </details>
 
+### From scripts and other apps
+
+Where ⌘C C can't get the text (Emacs in a terminal, a script, Shortcuts),
+open an `emebal://translate` URL:
+
+```sh
+open -g "emebal://translate?text=Bonjour%20le%20monde"
+```
+
+- `text=`: the text to translate, URL-encoded (spaces as `%20`).
+- Without `text`: Emebal translates the clipboard.
+- `-g` keeps your current app in front.
+
+In Emacs in a terminal, to translate the last text you copied:
+
+```elisp
+(defun emebal-translate-kill ()
+  "Show the last kill in Emebal."
+  (interactive)
+  (call-process "open" nil 0 nil "-g"
+                (concat "emebal://translate?text="
+                        (url-hexify-string (current-kill 0)))))
+```
+
 ### Troubleshooting
 
 **No Emebal icon in the menu bar:** Emebal has no window, only a menu-bar

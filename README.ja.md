@@ -195,6 +195,29 @@ EMEBAL_SIGN_IDENTITY="Emebal Local Signing" ./scripts/build-app.sh --install
 
 </details>
 
+### スクリプトやほかのアプリから
+
+⌘C Cでテキストを取得できない場合（ターミナルのEmacs、スクリプト、ショートカットなど）は、`emebal://translate`のURLを開きます。
+
+```sh
+open -g "emebal://translate?text=Bonjour%20le%20monde"
+```
+
+- `text=`：翻訳するテキスト（URLエンコードし、スペースは`%20`）
+- `text`なし：クリップボードを翻訳
+- `-g`：今使っているアプリを前面にしたまま開く
+
+ターミナルのEmacsで、最後にコピーしたテキストを翻訳するには：
+
+```elisp
+(defun emebal-translate-kill ()
+  "Show the last kill in Emebal."
+  (interactive)
+  (call-process "open" nil 0 nil "-g"
+                (concat "emebal://translate?text="
+                        (url-hexify-string (current-kill 0)))))
+```
+
 ### 困ったときは
 
 **メニューバーにEmebalのアイコンが見当たらない**：Emebalにはウインドウがなく、メニューバーのアイコンだけで動きます。見当たらない場合は、「システム設定」→「メニューバー」→「メニューバーへの表示を許可」でEmebalをオンにしてください。ノッチのあるMacでは、メニューバーがいっぱいのときにアイコンがノッチの裏に隠れることもあります。
