@@ -12,6 +12,9 @@ enum LanguageDetection {
     /// When it could be one of several, the languages set on the Mac
     /// (`userLanguages`) win: "燃料電池" is written the same in Japanese and
     /// Traditional Chinese, and is Japanese for someone who reads Japanese.
+    /// Kanji alone (a word, a heading) is the hardest case: the recognizer
+    /// reads "湿度" as Chinese at 85% and "私用" at 86%, while a real Chinese sentence comes out
+    /// at nearly 100%.
     static func detect(_ text: String, userLanguages: [String] = Locale.preferredLanguages) -> Locale.Language? {
         var prose = withoutCode(text)
         // Quotes are often in another language: a Japanese note quoting
@@ -27,16 +30,33 @@ enum LanguageDetection {
         // Pure code has no prose left: then the whole text is all there is.
         recognizer.processString(prose.contains(where: \.isLetter) ? prose : text)
         // The recognizer's odds, with the user's own languages counting 3
-        // times as much: they win a close call, not a clear one.
+        // times as much: they win a close call, not a clear one. Kanji alone
+        // is shared by Japanese and Chinese, so there they count 20 times:
+        // only a near-certain other language wins.
         let preferred = Set(userLanguages.map { recognizerCode(of: Locale.Language(identifier: $0)) })
+        let weight: Double = isKanjiOnly(prose) ? 20 : 3
         let best = recognizer.languageHypotheses(withMaximum: 5)
             .filter { $0.key != .undetermined }
-            .max { weighted($0, preferred) < weighted($1, preferred) }
+            .max { weighted($0, preferred, weight) < weighted($1, preferred, weight) }
         return best.map { Locale.Language(identifier: $0.key.rawValue) }
     }
 
-    private static func weighted(_ hypothesis: (key: NLLanguage, value: Double), _ preferred: Set<String>) -> Double {
-        hypothesis.value * (preferred.contains(hypothesis.key.rawValue) ? 3 : 1)
+    private static func weighted(_ hypothesis: (key: NLLanguage, value: Double), _ preferred: Set<String>, _ weight: Double) -> Double {
+        hypothesis.value * (preferred.contains(hypothesis.key.rawValue) ? weight : 1)
+    }
+
+    /// Han characters with no kana or hangul: Japanese and Chinese write them
+    /// alike.
+    private static func isKanjiOnly(_ text: String) -> Bool {
+        var hasHan = false
+        for scalar in text.unicodeScalars {
+            switch scalar.value {
+            case 0x4E00...0x9FFF, 0x3400...0x4DBF: hasHan = true
+            case 0x3041...0x30FF, 0x31F0...0x31FF, 0xFF66...0xFF9F, 0xAC00...0xD7AF, 0x1100...0x11FF, 0x3130...0x318F: return false
+            default: continue
+            }
+        }
+        return hasHan
     }
 
     /// The code the recognizer uses: "ja" for "ja-JP", "zh-Hant" for

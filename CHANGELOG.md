@@ -6,6 +6,11 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Words written only in kanji, such as 湿度 and 私用, are no longer detected as
+  Chinese when your Mac's languages include Japanese.
+
 ## [0.9.0] - 2026-12-12
 
 ### Added
