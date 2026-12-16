@@ -64,6 +64,17 @@ struct ScreenTextGapTests {
         return PixelSampler(context.makeImage()!)!
     }
 
+    @Test func iconsAndCountsAreDecoration() {
+        #expect(ScreenText.isDecoration("◎"))
+        #expect(ScreenText.isDecoration("日 2"))
+        #expect(ScreenText.isDecoration("日2"))
+        // Text, even short.
+        #expect(!ScreenText.isDecoration("1"))
+        #expect(!ScreenText.isDecoration("を"))
+        #expect(!ScreenText.isDecoration("ー"))
+        #expect(!ScreenText.isDecoration("新規"))
+    }
+
     @Test func findsWideGapsButNotSpacesBetweenWords() {
         // A 20-point line: a 12-point gap (an icon after a title) splits,
         // a 5-point space between words doesn't.

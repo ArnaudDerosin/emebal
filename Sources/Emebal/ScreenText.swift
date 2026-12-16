@@ -108,24 +108,57 @@ enum ScreenText {
                     segments.append((range, part, part))
                 }
             }
-            guard segments.count > 1 else { return [TextLine(text: text, rect: lineRect)] }
-            // Each segment's rectangle: between the gaps around its parts,
-            // trimmed to the ink.
-            let bounds = [lineRect.minX] + gaps + [lineRect.maxX]
-            return segments.map { segment in
-                let ink = ScreenText.inkBounds(from: bounds[segment.firstPart], to: bounds[segment.lastPart + 1], in: lineRect, sampler: sampler)
-                return TextLine(text: String(text[segment.range]), rect: ink)
+            // Only an icon or a count at either end is cut off ("◎ Title",
+            // "Title 💬 2"): a gap in the middle, or before real words or a
+            // plain number ("1 枠で…"), is just wide spacing.
+            func joined(_ first: Int, _ last: Int) -> Substring {
+                text[segments[first].range.lowerBound..<segments[last].range.upperBound]
             }
+            let last = segments.count - 1
+            // The most pieces at each end that together look like decoration.
+            let start = (0..<last).last { isDecoration(joined(0, $0)) }.map { $0 + 1 } ?? 0
+            let end = ((start + 1)...max(start + 1, last)).first { $0 <= last && isDecoration(joined($0, last)) }.map { $0 - 1 } ?? last
+            guard start > 0 || end < segments.count - 1 else { return [TextLine(text: text, rect: lineRect)] }
+            let bounds = [lineRect.minX] + gaps + [lineRect.maxX]
+            func line(_ range: Range<String.Index>, parts: ClosedRange<Int>) -> TextLine {
+                let ink = ScreenText.inkBounds(from: bounds[parts.lowerBound], to: bounds[parts.upperBound + 1], in: lineRect, sampler: sampler)
+                return TextLine(text: String(text[range]), rect: ink)
+            }
+            let main = line(
+                segments[start].range.lowerBound..<segments[end].range.upperBound,
+                parts: segments[start].firstPart...segments[end].lastPart
+            )
+            let edges = (Array(0..<start) + Array((end + 1)..<segments.count)).map { index in
+                line(segments[index].range, parts: segments[index].firstPart...segments[index].lastPart)
+            }
+            return [main] + edges
+        }
+    }
+
+    /// An icon read as symbols ("◎"), or as one character with a count
+    /// ("日 2", "日2"). A plain number ("1"), a lone kana ("を") or a
+    /// Japanese mark ("ー") is text.
+    static func isDecoration(_ text: Substring) -> Bool {
+        let visible = text.unicodeScalars.filter { !CharacterSet.whitespaces.contains($0) }
+        let letters = visible.filter { CharacterSet.letters.contains($0) }.count
+        let digits = visible.filter { CharacterSet.decimalDigits.contains($0) }.count
+        switch letters {
+        case 0:
+            let isJapaneseMark = { (scalar: Unicode.Scalar) in (0x3000...0x30FF).contains(scalar.value) || (0xFF00...0xFFEF).contains(scalar.value) }
+            return visible.contains { !CharacterSet.decimalDigits.contains($0) && !isJapaneseMark($0) && !".,".unicodeScalars.contains($0) }
+        case 1:
+            return digits > 0
+        default:
+            return false
         }
     }
 
     private static let closingPunctuation: Set<Swift.Character> = ["。", "、", "，", "．", "」", "』", "）", "】", "〕", "！", "？", "・"]
     private static let openingPunctuation: Set<Swift.Character> = ["「", "『", "（", "【", "〔", "・"]
 
-    /// Where a line has a wide empty gap (at least 45% of its height), as the
+    /// Where a line has a wide empty gap (at least 30% of its height), as the
     /// x of each gap's middle: Vision reads a row as one line even across
     /// columns, or with an icon and a count after a title ("◎ Title  💬 2").
-    /// Spaces between words are about 30% of the height.
     static func gaps(in rect: CGRect, sampler: PixelSampler) -> [CGFloat] {
         let background = sampler.background(around: rect)
         let ink = sampler.inkColumns(in: rect, background: background)
@@ -136,7 +169,7 @@ enum ScreenText {
             if !ink[x] {
                 if start == nil { start = x }
             } else if let gapStart = start {
-                if CGFloat(x - gapStart) >= rect.height * 0.45 {
+                if CGFloat(x - gapStart) >= rect.height * 0.3 {
                     gaps.append(rect.minX + CGFloat(gapStart + x) / 2)
                 }
                 start = nil
