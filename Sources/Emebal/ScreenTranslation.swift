@@ -101,7 +101,7 @@ final class ScreenTranslator {
         window.isOpaque = true
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.onCancel = { [weak self] in self?.close() }
-        window.contentView = NSHostingView(rootView: SelectionView(
+        window.contentView = FirstMouseHostingView(rootView: SelectionView(
             image: image,
             scale: scale,
             onSelect: { [weak self] rect in self?.translate(rect, of: image, scale: scale, on: screen) },
@@ -141,7 +141,7 @@ final class ScreenTranslator {
         panel.backgroundColor = .clear
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.onCancel = { [weak self] in self?.close() }
-        panel.contentView = NSHostingView(rootView: ScreenTranslationView(
+        panel.contentView = FirstMouseHostingView(rootView: ScreenTranslationView(
             model: model,
             onClose: { [weak self] in self?.close() }
         ))
@@ -156,6 +156,13 @@ final class ScreenTranslator {
         overlay?.orderOut(nil)
         overlay = nil
     }
+}
+
+/// Takes the first click even when Emebal isn't active yet: without it,
+/// macOS uses that click to activate the window, and the drag only works on
+/// the second try.
+private final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 /// A borderless window that still takes the keyboard, for Esc.
