@@ -11,6 +11,7 @@ final class ScreenTranslator {
     /// One per screen: the area can be selected on any of them.
     private var selectionWindows: [NSWindow] = []
     private var overlay: NSPanel?
+    private var overlayModel: ScreenTranslationModel?
 
     func start() {
         close()
@@ -122,6 +123,7 @@ final class ScreenTranslator {
         ))
         panel.makeKeyAndOrderFront(nil)
         overlay = panel
+        overlayModel = model
         model.start()
     }
 
@@ -134,6 +136,8 @@ final class ScreenTranslator {
         closeSelection()
         overlay?.orderOut(nil)
         overlay = nil
+        overlayModel?.cancel()
+        overlayModel = nil
     }
 }
 
@@ -251,6 +255,7 @@ final class ScreenTranslationModel {
     enum Status: Equatable {
         case reading
         case translating
+        case claudeTranslating
         case done
         case message(String)
     }
@@ -277,6 +282,20 @@ final class ScreenTranslationModel {
     private var request = 0
 
     var target: TargetLanguage { settings.targetLanguage }
+    var engine: ScreenEngine { settings.screenEngine }
+    private var claudeTask: Task<Void, Never>?
+
+    /// Translates again with the other engine, which becomes the choice for
+    /// the next areas.
+    func setEngine(_ engine: ScreenEngine) {
+        guard engine != self.engine else { return }
+        settings.screenEngine = engine
+        translate(into: target, isFirst: false)
+    }
+
+    func cancel() {
+        claudeTask?.cancel()
+    }
 
     func start() {
         let image = image
@@ -311,11 +330,13 @@ final class ScreenTranslationModel {
         let current = request
         blocks = []
         configuration = nil
+        claudeTask?.cancel()
         if LanguageDetection.isSame(source, target.localeLanguage) {
             status = .message(String(localized: "This text is already in \(LanguageDetection.name(of: source))."))
             return
         }
-        status = .translating
+        let engine = engine
+        status = engine == .claude ? .claudeTranslating : .translating
         let image = image, scale = scale, textBlocks = textBlocks
         Task {
             let blocks = await Task.detached {
@@ -323,13 +344,56 @@ final class ScreenTranslationModel {
             }.value
             guard current == request else { return }
             self.blocks = blocks
-            configuration = TranslationSession.Configuration(source: source, target: target.localeLanguage)
+            switch engine {
+            case .apple:
+                configuration = TranslationSession.Configuration(source: source, target: target.localeLanguage)
+            case .claude:
+                translateWithClaude(into: target, request: current)
+            }
             UsageLog.shared.record(UsageEntry(
                 text: blocks.map(\.text).joined(separator: "\n"),
                 source: source,
                 target: target,
                 trigger: .screen
             ))
+        }
+    }
+
+    /// Sends every block to Claude at once, so it sees the whole screen as
+    /// context; each block appears as soon as its line is written.
+    private func translateWithClaude(into target: TargetLanguage, request current: Int) {
+        let pieces = blocks.map(\.text)
+        let ids = blocks.map(\.id)
+        let model = settings.claudeModel
+        claudeTask = Task {
+            do {
+                let result = try await ClaudeTranslator.translateScreen(
+                    pieces, into: target, model: model,
+                    onUsage: { usage in Task { @MainActor in ClaudeUsage.lastKnown = usage } },
+                    onText: { written in
+                        Task { @MainActor [weak self] in
+                            self?.show(ClaudeTranslator.numberedLines(written, isComplete: false), ids: ids, request: current)
+                        }
+                    }
+                )
+                guard !Task.isCancelled, current == request else { return }
+                show(result.translations, ids: ids, request: current)
+                status = .done
+            } catch is CancellationError {
+                return
+            } catch {
+                guard !Task.isCancelled, current == request else { return }
+                status = .message(error.localizedDescription)
+            }
+        }
+    }
+
+    private func show(_ translations: [Int: String], ids: [Int], request current: Int) {
+        guard current == request else { return }
+        for (number, translation) in translations where ids.indices.contains(number - 1) {
+            if let index = blocks.firstIndex(where: { $0.id == ids[number - 1] }) {
+                blocks[index].translation = translation
+            }
         }
     }
 
@@ -448,10 +512,20 @@ private struct ScreenTranslationView: View {
         .overlay(alignment: .bottomTrailing) { statusLabel }
         .overlay(alignment: .topLeading) {
             if isHovering || model.status != .done {
-                TargetLanguageMenu(target: model.target, onSelect: model.setTarget)
-                    .padding(.horizontal, 2)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-                    .padding(6)
+                HStack(spacing: 6) {
+                    Picker("Translation", selection: Binding(get: { model.engine }, set: { model.setEngine($0) })) {
+                        Text("Apple").tag(ScreenEngine.apple)
+                        Text(verbatim: "Claude").tag(ScreenEngine.claude)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .help("Apple translates on your Mac in about a second. Claude is more natural and takes a few seconds, through your Claude Code.")
+                    TargetLanguageMenu(target: model.target, onSelect: model.setTarget)
+                }
+                .padding(4)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                .padding(6)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -510,6 +584,7 @@ private struct ScreenTranslationView: View {
         let text: String? = switch model.status {
         case .reading: String(localized: "Reading text…")
         case .translating: String(localized: "Translating…")
+        case .claudeTranslating: String(localized: "Claude is translating…")
         case .done: nil
         case .message(let message): message
         }

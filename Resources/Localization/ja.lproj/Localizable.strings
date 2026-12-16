@@ -211,3 +211,6 @@
 "Select the text to translate. Esc to cancel." = "翻訳するテキストを選択してください。Escでキャンセル。";
 "This text is already in %@." = "このテキストはすでに%@です。";
 "Translate Screen Area…" = "画面の一部を翻訳…";
+"Apple" = "Apple";
+"Apple translates on your Mac in about a second. Claude is more natural and takes a few seconds, through your Claude Code." = "AppleはこのMac上で約1秒で翻訳します。Claudeはより自然な訳で、お使いのClaude Code経由で数秒かかります。";
+"Claude is translating…" = "Claudeが翻訳中…";

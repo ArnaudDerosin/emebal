@@ -50,11 +50,17 @@
 /* MenuPanel.swift */
 "Allow Accessibility to Use ⌘C C…" = "Allow Accessibility to Use ⌘C C…";
 
+/* ScreenTranslation.swift */
+"Apple" = "Apple";
+
 /* TranslationModel.swift */
 "Apple can't translate %@ to %@." = "Apple can't translate %@ to %@.";
 
 /* TranslationModel.swift */
 "Apple needs to download %@ → %@ once to translate on this Mac." = "Apple needs to download %@ → %@ once to translate on this Mac.";
+
+/* ScreenTranslation.swift */
+"Apple translates on your Mac in about a second. Claude is more natural and takes a few seconds, through your Claude Code." = "Apple translates on your Mac in about a second. Claude is more natural and takes a few seconds, through your Claude Code.";
 
 /* MenuPanel.swift */
 "Apple Translation" = "Apple Translation";
@@ -106,6 +112,9 @@
 
 /* ClaudeTranslator.swift */
 "Claude Code not found. Install it and sign in, or turn Claude off in the menu." = "Claude Code not found. Install it and sign in, or turn Claude off in the menu.";
+
+/* ScreenTranslation.swift */
+"Claude is translating…" = "Claude is translating…";
 
 /* ClaudeTranslator.swift */
 "Claude took too long to answer. Try again." = "Claude took too long to answer. Try again.";
@@ -389,7 +398,7 @@
 /* ScreenTranslation.swift, TranslationView.swift */
 "Translating…" = "Translating…";
 
-/* MenuPanel.swift */
+/* MenuPanel.swift, ScreenTranslation.swift */
 "Translation" = "Translation";
 
 /* StatsView.swift */

@@ -91,3 +91,20 @@ struct ScreenTextGapTests {
         #expect(gaps.map(\.midX) == [106])
     }
 }
+
+struct ScreenClaudeTests {
+    @Test func numbersEachPieceInReadingOrder() {
+        let prompt = ClaudeTranslator.screenPrompt(for: ["起票者", "実装済みの\nテレビ"], into: TargetLanguage(id: "en"))
+        #expect(prompt.contains("[1] 起票者\n[2] 実装済みの テレビ"))
+        #expect(prompt.contains("into English"))
+    }
+
+    @Test func readsNumberedLines() {
+        let answer = "[1] Created by\n[2] Not started\nnoise\n[3]   Priority  "
+        #expect(ClaudeTranslator.numberedLines(answer) == [1: "Created by", 2: "Not started", 3: "Priority"])
+    }
+
+    @Test func leavesOutTheLineStillBeingWritten() {
+        #expect(ClaudeTranslator.numberedLines("[1] Created by\n[2] Not sta", isComplete: false) == [1: "Created by"])
+    }
+}

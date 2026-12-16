@@ -9,8 +9,10 @@ All notable changes to Emebal are listed here. The format follows
 ### Added
 
 - **Translate Screen Area:** select an area of the screen and Emebal draws
-  Apple's translation over the text, in place, keeping tables and layout.
-  The text is read and translated on your Mac. It needs the Screen Recording
+  the translation over the text, in place, keeping tables and layout. Choose
+  Apple (on your Mac, in about a second) or Claude (more natural, a few
+  seconds, through your Claude Code), and the language, on the translation
+  itself. The text is read on your Mac. It needs the Screen Recording
   permission.
 
 ### Fixed
