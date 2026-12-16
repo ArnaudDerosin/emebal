@@ -213,5 +213,6 @@
 "Reading text…" = "テキストを読み取り中…";
 "Select the text to translate. Esc to cancel." = "翻訳するテキストを選択してください。Escでキャンセル。";
 "This text is already in %@." = "このテキストはすでに%@です。";
-"To translate an area of the screen, turn on Emebal in System Settings → Privacy & Security → Screen & System Audio Recording, then try again. The text is read on your Mac." = "画面の一部を翻訳するには、「システム設定」→「プライバシーとセキュリティ」→「画面とシステムオーディオ録音」でEmebalをオンにしてから、もう一度お試しください。テキストはこのMac上で読み取られます。";
 "Translate Screen Area…" = "画面の一部を翻訳…";
+"Quit & Reopen" = "終了して再度開く";
+"Turn on Emebal in System Settings → Privacy & Security → Screen & System Audio Recording. If it's already on, quit and reopen Emebal: macOS applies the change after a restart. The text is read on your Mac." = "「システム設定」→「プライバシーとセキュリティ」→「画面とシステムオーディオ録音」でEmebalをオンにしてください。すでにオンの場合は、Emebalを終了して再度開いてください。変更は再起動後に反映されます。テキストはこのMac上で読み取られます。";
