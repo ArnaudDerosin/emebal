@@ -206,13 +206,8 @@
 
 /* A language pair used less than 1% of the time, as "<1%". */
 "<%@" = "%@未満";
-"Allow Emebal to Read Your Screen" = "Emebalに画面の読み取りを許可してください";
-"Cancel" = "キャンセル";
 "No text to translate here." = "ここには翻訳するテキストがありません。";
-"Open System Settings" = "システム設定を開く";
 "Reading text…" = "テキストを読み取り中…";
 "Select the text to translate. Esc to cancel." = "翻訳するテキストを選択してください。Escでキャンセル。";
 "This text is already in %@." = "このテキストはすでに%@です。";
 "Translate Screen Area…" = "画面の一部を翻訳…";
-"Quit & Reopen" = "終了して再度開く";
-"Turn on Emebal in System Settings → Privacy & Security → Screen & System Audio Recording. If it's already on, quit and reopen Emebal: macOS applies the change after a restart. The text is read on your Mac." = "「システム設定」→「プライバシーとセキュリティ」→「画面とシステムオーディオ録音」でEmebalをオンにしてください。すでにオンの場合は、Emebalを終了して再度開いてください。変更は再起動後に反映されます。テキストはこのMac上で読み取られます。";

@@ -50,9 +50,6 @@
 /* MenuPanel.swift */
 "Allow Accessibility to Use ⌘C C…" = "Allow Accessibility to Use ⌘C C…";
 
-/* ScreenTranslation.swift */
-"Allow Emebal to Read Your Screen" = "Allow Emebal to Read Your Screen";
-
 /* TranslationModel.swift */
 "Apple can't translate %@ to %@." = "Apple can't translate %@ to %@.";
 
@@ -76,9 +73,6 @@
 
 /* StatsView.swift */
 "Busiest Hour" = "Busiest Hour";
-
-/* ScreenTranslation.swift */
-"Cancel" = "Cancel";
 
 /* AppSettings.swift */
 "Casual" = "Casual";
@@ -266,9 +260,6 @@
 /* MenuPanel.swift */
 "Open at Login" = "Open at Login";
 
-/* ScreenTranslation.swift */
-"Open System Settings" = "Open System Settings";
-
 /* TranslationView.swift */
 "Open Terminal" = "Open Terminal";
 
@@ -292,9 +283,6 @@
 
 /* AppSettings.swift */
 "Polite" = "Polite";
-
-/* ScreenTranslation.swift */
-"Quit & Reopen" = "Quit & Reopen";
 
 /* MenuPanel.swift */
 "Quit Emebal" = "Quit Emebal";
@@ -409,9 +397,6 @@
 
 /* StatsView.swift */
 "Translations" = "Translations";
-
-/* ScreenTranslation.swift */
-"Turn on Emebal in System Settings → Privacy & Security → Screen & System Audio Recording. If it's already on, quit and reopen Emebal: macOS applies the change after a restart. The text is read on your Mac." = "Turn on Emebal in System Settings → Privacy & Security → Screen & System Audio Recording. If it's already on, quit and reopen Emebal: macOS applies the change after a restart. The text is read on your Mac.";
 
 /* Compose.swift */
 "Type rough notes, a list of ideas or a quick draft. Claude turns it into finished text." = "Type rough notes, a list of ideas or a quick draft. Claude turns it into finished text.";

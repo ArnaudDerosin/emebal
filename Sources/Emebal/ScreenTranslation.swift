@@ -19,55 +19,20 @@ final class ScreenTranslator {
         else { return }
         // Try first: macOS's permission check keeps saying no until Emebal
         // restarts, even after the user allowed it, while the capture itself
-        // may already work.
+        // may already work. When it fails, macOS shows its own prompt (the
+        // first time) or System Settings: Emebal adds no alert of its own,
+        // which would cover macOS's.
         Task {
             do {
                 let image = try await Self.capture(displayID: displayID)
                 showSelection(image, on: screen)
             } catch {
-                askForPermission()
+                NSLog("Emebal: screen capture failed: %@", String(describing: error))
+                if !CGRequestScreenCaptureAccess() {
+                    NSSound.beep()
+                }
             }
         }
-    }
-
-    private func askForPermission() {
-        // Shows macOS's prompt the first time only.
-        if !Self.hasAsked {
-            Self.hasAsked = true
-            CGRequestScreenCaptureAccess()
-            return
-        }
-        NSApplication.shared.activate()
-        let alert = NSAlert()
-        alert.messageText = String(localized: "Allow Emebal to Read Your Screen")
-        alert.informativeText = String(localized: "Turn on Emebal in System Settings → Privacy & Security → Screen & System Audio Recording. If it's already on, quit and reopen Emebal: macOS applies the change after a restart. The text is read on your Mac.")
-        alert.addButton(withTitle: String(localized: "Quit & Reopen"))
-        alert.addButton(withTitle: String(localized: "Open System Settings"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
-        switch alert.runModal() {
-        case .alertFirstButtonReturn:
-            Self.relaunch()
-        case .alertSecondButtonReturn:
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
-                NSWorkspace.shared.open(url)
-            }
-        default:
-            break
-        }
-    }
-
-    private static var hasAsked: Bool {
-        get { UserDefaults.standard.bool(forKey: "screenCaptureAsked") }
-        set { UserDefaults.standard.set(newValue, forKey: "screenCaptureAsked") }
-    }
-
-    /// Opens a new copy once this one has quit (only one copy runs at a time).
-    private static func relaunch() {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", "while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null; do sleep 0.2; done; open \"$0\"", Bundle.main.bundlePath]
-        try? process.run()
-        NSApp.terminate(nil)
     }
 
     /// The whole display, without Emebal's own windows (the closing menu, an
