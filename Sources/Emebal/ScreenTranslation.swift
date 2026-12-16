@@ -12,6 +12,7 @@ final class ScreenTranslator {
     private var selectionWindows: [NSWindow] = []
     private var overlay: NSPanel?
     private var overlayModel: ScreenTranslationModel?
+    private var toolbar: NSPanel?
 
     func start() {
         close()
@@ -117,14 +118,51 @@ final class ScreenTranslator {
         panel.backgroundColor = .clear
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.onCancel = { [weak self] in self?.close() }
-        panel.contentView = FirstMouseHostingView(rootView: ScreenTranslationView(
-            model: model,
-            onClose: { [weak self] in self?.close() }
-        ))
+        panel.contentView = FirstMouseHostingView(rootView: ScreenTranslationView(model: model))
         panel.makeKeyAndOrderFront(nil)
         overlay = panel
+
+        let toolbar = KeyPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 300, height: 36),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        toolbar.isFloatingPanel = true
+        toolbar.level = .floating
+        toolbar.hidesOnDeactivate = false
+        toolbar.hasShadow = true
+        toolbar.backgroundColor = .clear
+        toolbar.isOpaque = false
+        toolbar.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        toolbar.onCancel = { [weak self] in self?.close() }
+        toolbar.contentView = FirstMouseHostingView(rootView: ScreenToolbarView(
+            model: model,
+            onClose: { [weak self] in self?.close() },
+            onResize: { [weak self, weak toolbar] size in
+                guard let self, let toolbar, let overlay = self.overlay else { return }
+                toolbar.setFrame(Self.toolbarFrame(size: size, next: overlay.frame, on: screen.visibleFrame), display: true)
+            }
+        ))
+        panel.addChildWindow(toolbar, ordered: .above)
+        self.toolbar = toolbar
         overlayModel = model
         model.start()
+    }
+
+    /// Under the area, or above it when there's no room under it, or inside
+    /// its bottom edge when it fills the screen; always within the screen.
+    static func toolbarFrame(size: CGSize, next area: NSRect, on visible: NSRect) -> NSRect {
+        let gap: CGFloat = 8
+        var y = area.minY - gap - size.height
+        if y < visible.minY {
+            y = area.maxY + gap
+            if y + size.height > visible.maxY {
+                y = max(visible.minY + gap, area.minY + gap)
+            }
+        }
+        let x = min(max(area.minX, visible.minX + gap), visible.maxX - size.width - gap)
+        return NSRect(x: x, y: y, width: size.width, height: size.height)
     }
 
     private func closeSelection() {
@@ -134,6 +172,8 @@ final class ScreenTranslator {
 
     func close() {
         closeSelection()
+        toolbar?.orderOut(nil)
+        toolbar = nil
         overlay?.orderOut(nil)
         overlay = nil
         overlayModel?.cancel()
@@ -266,6 +306,8 @@ final class ScreenTranslationModel {
     private let settings: AppSettings
     var blocks: [ScreenBlock] = []
     var status: Status = .reading
+    /// Shows the area as it was, from the toolbar or while pressing it.
+    var isShowingOriginal = false
     var configuration: TranslationSession.Configuration?
 
     init(image: CGImage, scale: CGFloat, settings: AppSettings) {
@@ -487,16 +529,12 @@ extension RGB {
 /// The area as it was, with each block's translation drawn over it. Press
 /// and hold to see the original.
 private struct ScreenTranslationView: View {
-    let model: ScreenTranslationModel
-    let onClose: () -> Void
-
-    @State private var isShowingOriginal = false
-    @State private var isHovering = false
+    @Bindable var model: ScreenTranslationModel
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Image(decorative: model.image, scale: model.scale)
-            if !isShowingOriginal {
+            if !model.isShowingOriginal {
                 ForEach(model.blocks) { block in
                     if let translation = block.translation {
                         translated(block, translation)
@@ -509,46 +547,13 @@ private struct ScreenTranslationView: View {
             height: CGFloat(model.image.height) / model.scale,
             alignment: .topLeading
         )
-        .overlay(alignment: .bottomTrailing) { statusLabel }
-        .overlay(alignment: .topLeading) {
-            if isHovering || model.status != .done {
-                HStack(spacing: 6) {
-                    Picker("Translation", selection: Binding(get: { model.engine }, set: { model.setEngine($0) })) {
-                        Text("Apple").tag(ScreenEngine.apple)
-                        Text(verbatim: "Claude").tag(ScreenEngine.claude)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                    .help("Apple translates on your Mac in about a second. Claude is more natural and takes a few seconds, through your Claude Code.")
-                    TargetLanguageMenu(target: model.target, onSelect: model.setTarget)
-                }
-                .padding(4)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-                .padding(6)
-            }
-        }
-        .overlay(alignment: .topTrailing) {
-            if isHovering {
-                Button(action: onClose) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title2)
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, Color.emebalClay)
-                }
-                .buttonStyle(.plain)
-                .help("Close (Esc)")
-                .padding(6)
-            }
-        }
         .overlay {
             Rectangle().strokeBorder(Color.emebalClay, lineWidth: 2)
         }
-        .onHover { isHovering = $0 }
         .gesture(
             DragGesture(minimumDistance: 0)
-                .onChanged { _ in isShowingOriginal = true }
-                .onEnded { _ in isShowingOriginal = false }
+                .onChanged { _ in model.isShowingOriginal = true }
+                .onEnded { _ in model.isShowingOriginal = false }
         )
         .translationTask(model.configuration) { session in
             await model.translate(with: session)
@@ -578,23 +583,75 @@ private struct ScreenTranslationView: View {
                 .offset(x: block.room.minX, y: block.isOneLine ? block.rect.minY : block.room.minY)
         }
     }
+}
+
+/// The controls of a screen translation, in a small bar next to the area,
+/// never over it: they stay readable whatever the area's size or place.
+private struct ScreenToolbarView: View {
+    @Bindable var model: ScreenTranslationModel
+    let onClose: () -> Void
+    let onResize: (CGSize) -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Picker("Translation", selection: Binding(get: { model.engine }, set: { model.setEngine($0) })) {
+                Text("Apple").tag(ScreenEngine.apple)
+                Text(verbatim: "Claude").tag(ScreenEngine.claude)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .help("Apple translates on your Mac in about a second. Claude is more natural and takes a few seconds, through your Claude Code.")
+
+            TargetLanguageMenu(target: model.target, onSelect: model.setTarget)
+
+            status
+
+            Toggle("Original", isOn: $model.isShowingOriginal)
+                .toggleStyle(.button)
+                .help("Show the original text")
+
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .fontWeight(.semibold)
+                    .frame(width: 16, height: 16)
+            }
+            .buttonStyle(.borderless)
+            .help("Close (Esc)")
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+        .fixedSize()
+        .onGeometryChange(for: CGSize.self, of: \.size) { onResize($0) }
+    }
 
     @ViewBuilder
-    private var statusLabel: some View {
-        let text: String? = switch model.status {
-        case .reading: String(localized: "Reading text…")
-        case .translating: String(localized: "Translating…")
-        case .claudeTranslating: String(localized: "Claude is translating…")
-        case .done: nil
-        case .message(let message): message
+    private var status: some View {
+        switch model.status {
+        case .reading:
+            progress(String(localized: "Reading text…"))
+        case .translating:
+            progress(String(localized: "Translating…"))
+        case .claudeTranslating:
+            progress(String(localized: "Claude is translating…"))
+        case .done:
+            EmptyView()
+        case .message(let message):
+            Text(message)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .frame(maxWidth: 260, alignment: .leading)
+                .help(message)
         }
-        if let text {
-            Text(text)
-                .font(.caption)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(.regularMaterial, in: Capsule())
-                .padding(8)
+    }
+
+    private func progress(_ text: String) -> some View {
+        HStack(spacing: 4) {
+            ProgressView().controlSize(.mini)
+            Text(text).foregroundStyle(.secondary)
         }
     }
 }

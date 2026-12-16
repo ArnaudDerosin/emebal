@@ -1,4 +1,4 @@
-import CoreGraphics
+import AppKit
 import Testing
 @testable import Emebal
 
@@ -106,5 +106,32 @@ struct ScreenClaudeTests {
 
     @Test func leavesOutTheLineStillBeingWritten() {
         #expect(ClaudeTranslator.numberedLines("[1] Created by\n[2] Not sta", isComplete: false) == [1: "Created by"])
+    }
+}
+
+@MainActor
+struct ScreenToolbarTests {
+    private let screen = NSRect(x: 0, y: 0, width: 1000, height: 800)
+    private let size = CGSize(width: 300, height: 30)
+
+    @Test func goesUnderTheArea() {
+        let frame = ScreenTranslator.toolbarFrame(size: size, next: NSRect(x: 100, y: 400, width: 200, height: 40), on: screen)
+        #expect(abs(frame.maxY - 392) < 0.5)
+        #expect(frame.minX == 100)
+    }
+
+    @Test func goesAboveWhenTheAreaIsAtTheBottom() {
+        let frame = ScreenTranslator.toolbarFrame(size: size, next: NSRect(x: 100, y: 10, width: 200, height: 40), on: screen)
+        #expect(abs(frame.minY - 58) < 0.5)
+    }
+
+    @Test func goesInsideWhenTheAreaFillsTheScreen() {
+        let frame = ScreenTranslator.toolbarFrame(size: size, next: screen, on: screen)
+        #expect(screen.contains(frame))
+    }
+
+    @Test func staysOnScreenAtTheRightEdge() {
+        let frame = ScreenTranslator.toolbarFrame(size: size, next: NSRect(x: 900, y: 400, width: 100, height: 40), on: screen)
+        #expect(frame.maxX <= 1000 - 8)
     }
 }

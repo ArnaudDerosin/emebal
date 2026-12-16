@@ -272,7 +272,7 @@
 /* TranslationView.swift */
 "Open Terminal" = "Open Terminal";
 
-/* MenuPanel.swift, TranslationView.swift */
+/* MenuPanel.swift, ScreenTranslation.swift, TranslationView.swift */
 "Original" = "Original";
 
 /* UsageLog.swift */
@@ -328,6 +328,9 @@
 
 /* TranslationView.swift */
 "Session %@" = "Session %@";
+
+/* ScreenTranslation.swift */
+"Show the original text" = "Show the original text";
 
 /* StatsView.swift */
 "Since %@" = "Since %@";
