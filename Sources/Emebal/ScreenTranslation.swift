@@ -314,6 +314,17 @@ final class ScreenTranslationModel {
         self.image = image
         self.scale = scale
         self.settings = settings
+        self.engine = Self.engine(
+            isAppleEnabled: settings.isAppleEnabled, isClaudeEnabled: settings.isClaudeEnabled, chosen: settings.screenEngine
+        )
+    }
+
+    nonisolated static func engine(isAppleEnabled: Bool, isClaudeEnabled: Bool, chosen: ScreenEngine) -> ScreenEngine {
+        switch (isAppleEnabled, isClaudeEnabled) {
+        case (false, true): .claude
+        case (true, false): .apple
+        default: chosen
+        }
     }
 
     /// The text found in the area, read once: changing the language only
@@ -324,13 +335,16 @@ final class ScreenTranslationModel {
     private var request = 0
 
     var target: TargetLanguage { settings.targetLanguage }
-    var engine: ScreenEngine { settings.screenEngine }
+    /// The engine for this area. It starts with the one the panel uses when
+    /// only one of Apple and Claude is on, otherwise the last one chosen here.
+    private(set) var engine: ScreenEngine
     private var claudeTask: Task<Void, Never>?
 
     /// Translates again with the other engine, which becomes the choice for
     /// the next areas.
     func setEngine(_ engine: ScreenEngine) {
         guard engine != self.engine else { return }
+        self.engine = engine
         settings.screenEngine = engine
         translate(into: target, isFirst: false)
     }

@@ -135,3 +135,12 @@ struct ScreenToolbarTests {
         #expect(frame.maxX <= 1000 - 8)
     }
 }
+
+struct ScreenEngineTests {
+    @Test func followsThePanelWhenOnlyOneEngineIsOn() {
+        #expect(ScreenTranslationModel.engine(isAppleEnabled: false, isClaudeEnabled: true, chosen: .apple) == .claude)
+        #expect(ScreenTranslationModel.engine(isAppleEnabled: true, isClaudeEnabled: false, chosen: .claude) == .apple)
+        // Both on (or both off): the last choice on the toolbar.
+        #expect(ScreenTranslationModel.engine(isAppleEnabled: true, isClaudeEnabled: true, chosen: .claude) == .claude)
+    }
+}
