@@ -16,6 +16,10 @@ final class ScreenTranslator {
 
     func start() {
         close()
+        // Asked right away, while the click on the menu still counts: macOS
+        // only shows Emebal's crosshair pointer while Emebal is the active
+        // app. Esc works either way (the selection is a non-activating panel).
+        NSApplication.shared.activate()
         let mouse = NSEvent.mouseLocation
         let screens = NSScreen.screens.compactMap { screen -> (NSScreen, CGDirectDisplayID)? in
             guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else { return nil }
@@ -84,7 +88,7 @@ final class ScreenTranslator {
         window.isOpaque = true
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.onCancel = { [weak self] in self?.close() }
-        window.contentView = FirstMouseHostingView(rootView: SelectionView(
+        window.contentView = SelectionHostingView(rootView: SelectionView(
             image: image,
             scale: scale,
             onSelect: { [weak self] rect in self?.translate(rect, of: image, scale: scale, on: screen) },
@@ -92,6 +96,7 @@ final class ScreenTranslator {
         ))
         window.setFrame(screen.frame, display: true)
         window.makeKeyAndOrderFront(nil)
+        NSCursor.crosshair.set()
         selectionWindows.append(window)
     }
 
@@ -170,6 +175,7 @@ final class ScreenTranslator {
     }
 
     private func closeSelection() {
+        if !selectionWindows.isEmpty { NSCursor.arrow.set() }
         for window in selectionWindows { window.orderOut(nil) }
         selectionWindows = []
     }
@@ -188,8 +194,47 @@ final class ScreenTranslator {
 /// Takes the first click even when Emebal isn't active yet: without it,
 /// macOS uses that click to activate the window, and the drag only works on
 /// the second try.
-private final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
+private class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// The selection on each screen. Emebal stays in the background, where
+/// macOS's pointer styles (SwiftUI's `pointerStyle`, cursor rects) don't
+/// apply, so the view sets the crosshair itself on every move, on any screen.
+/// The screen the pointer moves onto also takes the keyboard, for Esc.
+private final class SelectionHostingView<Content: View>: FirstMouseHostingView<Content> {
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for area in trackingAreas where area.owner === self && area.userInfo?["selection"] != nil {
+            removeTrackingArea(area)
+        }
+        addTrackingArea(NSTrackingArea(
+            rect: .zero,
+            options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
+            owner: self,
+            userInfo: ["selection": true]
+        ))
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        window?.makeKey()
+        NSCursor.crosshair.set()
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        NSCursor.crosshair.set()
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        super.mouseDragged(with: event)
+        NSCursor.crosshair.set()
+    }
+
+    override func cursorUpdate(with event: NSEvent) {
+        NSCursor.crosshair.set()
+    }
 }
 
 /// A borderless panel that still takes the keyboard, for Esc.
@@ -247,7 +292,6 @@ private struct SelectionView: View {
             }
         }
         .contentShape(Rectangle())
-        .pointerStyle(.rectSelection)
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { value in
