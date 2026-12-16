@@ -478,7 +478,7 @@ final class ScreenTranslationModel {
             }
             let rect = block.rect
             let room = Self.room(for: rect, among: rects, in: size)
-            let background = sampler?.background(around: rect) ?? .init(red: 1, green: 1, blue: 1)
+            let background = sampler?.fill(behind: rect) ?? .init(red: 1, green: 1, blue: 1)
             let foreground = sampler?.foreground(in: rect, background: background) ?? .init(red: 0, green: 0, blue: 0)
             return ScreenBlock(
                 id: index,
