@@ -50,11 +50,17 @@
 /* MenuPanel.swift */
 "Allow Accessibility to Use ⌘C C…" = "Allow Accessibility to Use ⌘C C…";
 
+/* ScreenTranslation.swift */
+"Apple" = "Apple";
+
 /* TranslationModel.swift */
 "Apple can't translate %@ to %@." = "Apple can't translate %@ to %@.";
 
 /* TranslationModel.swift */
 "Apple needs to download %@ → %@ once to translate on this Mac." = "Apple needs to download %@ → %@ once to translate on this Mac.";
+
+/* ScreenTranslation.swift */
+"Apple translates on your Mac in about a second. Claude is more natural and takes a few seconds, through your Claude Code." = "Apple translates on your Mac in about a second. Claude is more natural and takes a few seconds, through your Claude Code.";
 
 /* MenuPanel.swift */
 "Apple Translation" = "Apple Translation";
@@ -107,6 +113,9 @@
 /* ClaudeTranslator.swift */
 "Claude Code not found. Install it and sign in, or turn Claude off in the menu." = "Claude Code not found. Install it and sign in, or turn Claude off in the menu.";
 
+/* ScreenTranslation.swift */
+"Claude is translating…" = "Claude is translating…";
+
 /* ClaudeTranslator.swift */
 "Claude took too long to answer. Try again." = "Claude took too long to answer. Try again.";
 
@@ -127,6 +136,9 @@
 
 /* TranslationView.swift */
 "Close (Esc)" = "Close (Esc)";
+
+/* ScreenTranslation.swift */
+"Close this translation and select another area. Esc to finish." = "Close this translation and select another area. Esc to finish.";
 
 /* MenuPanel.swift */
 "Close When Clicking Outside" = "Close When Clicking Outside";
@@ -245,6 +257,9 @@
 /* StatsView.swift */
 "More" = "More";
 
+/* ScreenTranslation.swift */
+"No text to translate here." = "No text to translate here.";
+
 /* StatsView.swift */
 "No translations yet" = "No translations yet";
 
@@ -260,7 +275,7 @@
 /* TranslationView.swift */
 "Open Terminal" = "Open Terminal";
 
-/* MenuPanel.swift, TranslationView.swift */
+/* MenuPanel.swift, ScreenTranslation.swift, TranslationView.swift */
 "Original" = "Original";
 
 /* UsageLog.swift */
@@ -283,6 +298,9 @@
 
 /* MenuPanel.swift */
 "Quit Emebal" = "Quit Emebal";
+
+/* ScreenTranslation.swift */
+"Reading text…" = "Reading text…";
 
 /* UpdateWindow.swift */
 "Remind Me Later" = "Remind Me Later";
@@ -308,8 +326,14 @@
 /* StatsView.swift */
 "Select some text, press ⌘C C, then come back here." = "Select some text, press ⌘C C, then come back here.";
 
+/* ScreenTranslation.swift */
+"Select the text to translate. Esc to cancel." = "Select the text to translate. Esc to cancel.";
+
 /* TranslationView.swift */
 "Session %@" = "Session %@";
+
+/* ScreenTranslation.swift */
+"Show the original text" = "Show the original text";
 
 /* StatsView.swift */
 "Since %@" = "Since %@";
@@ -347,6 +371,9 @@
 /* StatsView.swift */
 "This Month" = "This Month";
 
+/* ScreenTranslation.swift */
+"This text is already in %@." = "This text is already in %@.";
+
 /* StatsView.swift */
 "This Week" = "This Week";
 
@@ -371,10 +398,13 @@
 /* MenuPanel.swift */
 "Translate Clipboard" = "Translate Clipboard";
 
-/* TranslationView.swift */
+/* MenuPanel.swift */
+"Translate Screen Area…" = "Translate Screen Area…";
+
+/* ScreenTranslation.swift, TranslationView.swift */
 "Translating…" = "Translating…";
 
-/* MenuPanel.swift */
+/* MenuPanel.swift, ScreenTranslation.swift */
 "Translation" = "Translation";
 
 /* StatsView.swift */

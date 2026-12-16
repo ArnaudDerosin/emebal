@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/macOS-15%2B-000000?logo=apple&logoColor=white" alt="macOS 15+">
   <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-B5713F" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/status-early%20development-D9BF94" alt="Status: early development">
+  <img src="https://img.shields.io/badge/status-stable-D9BF94" alt="Status: stable">
 </p>
 
 <p align="center">
@@ -57,6 +57,13 @@ small panel, right where you're working.
       <img src=".github/assets/both-directions.gif" alt="An English code review translated into Japanese: Apple's literal translation next to Claude's natural one" /><br />
       <b>Any direction</b><br />
       Translate into the language you read best. Where a word-for-word translation stumbles, Claude writes it the way a colleague would.
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <img src=".github/assets/screen-area.gif" alt="Translate Screen Area on a Japanese GitHub page: choosing it in the menu, selecting the top of the page, then Apple's English drawn over the text, Claude's, and the original again" /><br />
+      <b>Translate any part of the screen</b><br />
+      Choose Translate Screen Area… in the menu and drag over any text, even text you can't select. The translation is drawn in place, over the original, keeping the layout. Switch between Apple and Claude, or show the original, from the bar under it.
     </td>
   </tr>
   <tr>
@@ -106,6 +113,12 @@ small panel, right where you're working.
   it. For example, answer a Japanese Slack message from notes in English.
   Names, numbers and dates are kept, and nothing is made up: missing details
   become placeholders like [name].
+- **Translate Screen Area.** Choose **Translate Screen Area…** in the menu
+  and drag over any part of the screen, even text you can't select, such as
+  an image or a table in a shared screen: the translation is drawn over the
+  text, in place, keeping the layout. It uses Apple or Claude, whichever is
+  on in the menu (with both on, switch on the translation itself). Select one
+  area after another, and press Esc when you're done.
 - **Romaji.** Japanese originals show their reading in romaji underneath,
   like Google Translate ("Tōkyō ni ikitai desu"), worked out on your Mac.
 - **Out of the way.** A quiet panel near the cursor that closes when you click
@@ -232,7 +245,7 @@ To work on the code, open the folder in Xcode (`open Package.swift`) or run
 2. Drag **Emebal** from Applications to the Trash.
 3. Optionally, remove what it leaves behind:
    - Emebal in **System Settings → Privacy & Security → Accessibility**
-     (select it and click **−**)
+     and in **Screen & System Audio Recording** (select it and click **−**)
    - its preferences:
      `defaults delete io.github.arnaudderosin.emebal`
    - its statistics: the folder `~/Library/Application Support/Emebal`
@@ -266,6 +279,16 @@ EMEBAL_SIGN_IDENTITY="Emebal Local Signing" ./scripts/build-app.sh --install
 ```
 
 </details>
+
+### Allow Screen Recording
+
+**Translate Screen Area…** needs to see the screen: the first time, macOS asks
+you to allow Emebal in
+**System Settings → Privacy & Security → Screen & System Audio Recording**,
+then to quit and reopen it. Emebal takes one picture of each screen when you
+choose the command, never records, and reads the text in it on your Mac. With
+Apple, nothing leaves your Mac; with Claude, only the text of the area you
+selected goes to Claude, as for any translation.
 
 ### From scripts and other apps
 

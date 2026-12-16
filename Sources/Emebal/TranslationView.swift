@@ -123,7 +123,7 @@ struct TranslationView: View {
             Image(systemName: "arrow.right")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.tertiary)
-            TargetLanguageMenu(model: model)
+            TargetLanguageMenu(target: model.target, onSelect: model.setTarget)
             Spacer()
             CloseButton(action: onClose)
         }
@@ -158,13 +158,14 @@ struct CloseButton: View {
 /// the chevron would come first. The button is drawn in SwiftUI instead, and a
 /// native menu is opened under it on click.
 struct TargetLanguageMenu: View {
-    let model: TranslationModel
+    let target: TargetLanguage
+    let onSelect: (TargetLanguage) -> Void
     @State private var isHovered = false
     @State private var anchor = MenuAnchor()
 
     var body: some View {
         Button(action: showMenu) {
-            TargetLanguageLabel(name: model.target.displayName, isHovered: isHovered)
+            TargetLanguageLabel(name: target.displayName, isHovered: isHovered)
         }
         .buttonStyle(.plain)
         .background(MenuAnchorView(anchor: anchor))
@@ -178,9 +179,9 @@ struct TargetLanguageMenu: View {
         let menu = NSMenu()
         for language in TargetLanguage.all {
             let item = ClosureMenuItem(title: language.displayName) {
-                model.setTarget(language)
+                onSelect(language)
             }
-            item.state = language.id == model.target.id ? .on : .off
+            item.state = language.id == target.id ? .on : .off
             menu.addItem(item)
         }
         // Open the menu just below the button.

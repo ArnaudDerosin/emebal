@@ -40,6 +40,16 @@ struct TargetLanguage: Identifiable, Hashable, Sendable {
     }
 }
 
+/// Who translates an area of the screen.
+enum ScreenEngine: String, CaseIterable, Identifiable, Sendable {
+    /// On the Mac, in about a second.
+    case apple
+    /// Through the user's Claude Code: more natural, a few seconds.
+    case claude
+
+    var id: String { rawValue }
+}
+
 enum ClaudeModel: String, CaseIterable, Identifiable, Sendable {
     case sonnet
     case haiku
@@ -199,6 +209,10 @@ final class AppSettings {
         didSet { defaults.set(textSize.rawValue, forKey: Keys.textSize) }
     }
 
+    var screenEngine: ScreenEngine {
+        didSet { defaults.set(screenEngine.rawValue, forKey: Keys.screenEngine) }
+    }
+
     var claudeModel: ClaudeModel {
         didSet {
             defaults.set(claudeModel.rawValue, forKey: Keys.claudeModel)
@@ -243,6 +257,7 @@ final class AppSettings {
         textSize = defaults.string(forKey: Keys.textSize).flatMap(TextSize.init(rawValue:)) ?? .medium
         keepsClaudeReady = defaults.object(forKey: Keys.keepsClaudeReady) as? Bool ?? false
         claudeModel = defaults.string(forKey: Keys.claudeModel).flatMap(ClaudeModel.init(rawValue:)) ?? .sonnet
+        screenEngine = defaults.string(forKey: Keys.screenEngine).flatMap(ScreenEngine.init(rawValue:)) ?? .apple
         composeFormat = defaults.string(forKey: Keys.composeFormat).flatMap(ComposeFormat.init(rawValue:)) ?? .auto
         composeTone = defaults.string(forKey: Keys.composeTone).flatMap(ComposeTone.init(rawValue:)) ?? .auto
         composeLanguageID = defaults.string(forKey: Keys.composeLanguage) ?? ""
@@ -257,6 +272,7 @@ final class AppSettings {
         static let textSize = "textSize"
         static let keepsClaudeReady = "keepsClaudeReady"
         static let claudeModel = "claudeModel"
+        static let screenEngine = "screenEngine"
         static let composeFormat = "composeFormat"
         static let composeTone = "composeTone"
         static let composeLanguage = "composeLanguage"

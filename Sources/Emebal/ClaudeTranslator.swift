@@ -108,6 +108,66 @@ enum ClaudeTranslator {
         )
     }
 
+    /// Translates the pieces of text found on a screen, numbered in reading
+    /// order, and returns each piece's translation by number. `onText`
+    /// receives what Claude wrote so far, to show the pieces as they come.
+    static func translateScreen(
+        _ pieces: [String],
+        into target: TargetLanguage,
+        model: ClaudeModel,
+        onUsage: @escaping @Sendable (ClaudeUsage) -> Void = { _ in },
+        onText: @escaping @Sendable (String) -> Void = { _ in },
+        executable: URL? = nil,
+        idleTimeout: TimeInterval = ProcessRunner.idleTimeout
+    ) async throws -> (translations: [Int: String], usage: ClaudeUsage?) {
+        let answer = try await answer(
+            screenPrompt(for: pieces, into: target), model: model,
+            onUsage: onUsage, onText: onText, executable: executable, idleTimeout: idleTimeout
+        )
+        return (numberedLines(answer.text), answer.usage)
+    }
+
+    static func screenPrompt(for pieces: [String], into target: TargetLanguage) -> String {
+        let numbered = pieces.enumerated()
+            .map { "[\($0.offset + 1)] \($0.element.replacingOccurrences(of: "\n", with: " "))" }
+            .joined(separator: "\n")
+        return """
+        You are a professional translator. Below are pieces of text read from one screen \
+        (labels, values, buttons, table cells, titles), numbered in reading order: left to right, \
+        top to bottom. Translate each piece into \(target.englishName).
+
+        - Use the other pieces as context: a label and its value, a table header and its cells, \
+        a title and its page. Translate a piece the way that screen would say it in \(target.englishName), \
+        idiomatic and short, like interface text. Don't translate word for word.
+        - Keep the meaning exact. Keep names of people, companies and products as they are \
+        (romanize Japanese company names rather than translating them).
+        - Leave code, identifiers, numbers, dates' digits and URLs as they are.
+        - If a piece is already in \(target.englishName), repeat it unchanged.
+
+        Output one line per piece, in the same order, as "[number] translation", and nothing else.
+
+        Pieces:
+        \(numbered)
+        """
+    }
+
+    /// The "[number] translation" lines of an answer, by number. A last line
+    /// still being written is left out.
+    static func numberedLines(_ answer: String, isComplete: Bool = true) -> [Int: String] {
+        var lines = answer.components(separatedBy: "\n")
+        if !isComplete { lines.removeLast() }
+        var result: [Int: String] = [:]
+        for line in lines {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard trimmed.hasPrefix("["), let close = trimmed.firstIndex(of: "]"),
+                  let number = Int(trimmed[trimmed.index(after: trimmed.startIndex)..<close])
+            else { continue }
+            let text = trimmed[trimmed.index(after: close)...].trimmingCharacters(in: .whitespaces)
+            if !text.isEmpty { result[number] = text }
+        }
+        return result
+    }
+
     /// Turns a draft (rough notes, a list of ideas, an unpolished text) into
     /// finished writing in `format` and `tone`, in `language`, or in the
     /// draft's own language when nil. With `message`, the draft says what to

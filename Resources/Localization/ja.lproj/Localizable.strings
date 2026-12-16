@@ -34,6 +34,7 @@
 "Model" = "モデル";
 
 "Close (Esc)" = "閉じる（Esc）";
+"Close this translation and select another area. Esc to finish." = "この翻訳を閉じて、別の範囲を選択します。Escで終了。";
 
 "Close When Clicking Outside" = "外側をクリックしたら閉じる";
 
@@ -206,3 +207,12 @@
 
 /* A language pair used less than 1% of the time, as "<1%". */
 "<%@" = "%@未満";
+"No text to translate here." = "ここには翻訳するテキストがありません。";
+"Reading text…" = "テキストを読み取り中…";
+"Select the text to translate. Esc to cancel." = "翻訳するテキストを選択してください。Escでキャンセル。";
+"This text is already in %@." = "このテキストはすでに%@です。";
+"Translate Screen Area…" = "画面の一部を翻訳…";
+"Apple" = "Apple";
+"Apple translates on your Mac in about a second. Claude is more natural and takes a few seconds, through your Claude Code." = "AppleはこのMac上で約1秒で翻訳します。Claudeはより自然な訳で、お使いのClaude Code経由で数秒かかります。";
+"Claude is translating…" = "Claudeが翻訳中…";
+"Show the original text" = "原文を表示";
