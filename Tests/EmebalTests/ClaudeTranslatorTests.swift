@@ -265,11 +265,16 @@ struct LanguageDetectionTests {
     func kanjiOnly() {
         let japaneseReader = ["en-JP", "ja-JP"]
         #expect(LanguageDetection.detect("燃料電池", userLanguages: japaneseReader)?.languageCode == "ja")
+        // Read as Chinese at 85% and 63% by the recognizer.
+        #expect(LanguageDetection.detect("湿度", userLanguages: japaneseReader)?.languageCode == "ja")
+        #expect(LanguageDetection.detect("新規", userLanguages: japaneseReader)?.languageCode == "ja")
+        #expect(LanguageDetection.detect("私用", userLanguages: japaneseReader)?.languageCode == "ja")
         // A clear Chinese sentence stays Chinese.
         #expect(LanguageDetection.detect("我們明天去台北開會，請準時到。", userLanguages: japaneseReader)?.languageCode == "zh")
         #expect(LanguageDetection.detect("我们明天去北京开会，请准时到。", userLanguages: japaneseReader)?.languageCode == "zh")
         // For someone who reads Traditional Chinese, it's Chinese.
         #expect(LanguageDetection.detect("燃料電池", userLanguages: ["zh-Hant-TW"])?.languageCode == "zh")
+        #expect(LanguageDetection.detect("湿度", userLanguages: ["zh-Hans-CN"])?.languageCode == "zh")
     }
 
     @Test("Keeps the words glued to code")
