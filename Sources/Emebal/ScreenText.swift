@@ -80,18 +80,20 @@ enum ScreenText {
             guard let candidate = observation.topCandidates(1).first,
                   !candidate.string.trimmingCharacters(in: .whitespaces).isEmpty
             else { return [] }
-            let text = candidate.string
             let lineRect = pixels(observation.boundingBox)
-            guard let sampler else { return [TextLine(text: text, rect: lineRect)] }
+            guard let sampler else { return [TextLine(text: candidate.string, rect: lineRect)] }
+            // `sources` has, for each character of `text`, where it was in
+            // Vision's string, for its box.
+            let (text, sources) = commandKeys(in: candidate, line: lineRect, sampler: sampler, pixels: pixels)
             let gapRanges = ScreenText.gaps(in: lineRect, sampler: sampler)
             let gaps = gapRanges.map(\.midX)
             guard !gaps.isEmpty else { return [TextLine(text: text, rect: lineRect)] }
             // Each character goes to the part between two gaps that its
             // center falls in; a segment can span several parts.
             var segments: [(range: Range<String.Index>, firstPart: Int, lastPart: Int)] = []
-            for index in text.indices where !text[index].isWhitespace {
+            for (index, source) in zip(text.indices, sources) where !text[index].isWhitespace {
                 let range = index..<text.index(after: index)
-                guard let box = try? candidate.boundingBox(for: range)?.boundingBox else { continue }
+                guard let box = try? candidate.boundingBox(for: source)?.boundingBox else { continue }
                 let part = gaps.filter { $0 < pixels(box).midX }.count
                 guard let current = segments.last else {
                     segments.append((range, part, part))
@@ -157,6 +159,158 @@ enum ScreenText {
             }
             return [main] + edges
         }
+    }
+
+    /// Vision doesn't know ⌘ and reads it as something close: "8", two
+    /// digits ("86"), or a kana before a capital letter ("みC"). Where the ink
+    /// there is one glyph, square and the same flipped either way, like ⌘
+    /// and unlike digits and kana, it's ⌘ again, so shortcuts stay shortcuts
+    /// in the translation.
+    private static func commandKeys(
+        in candidate: VNRecognizedText, line: CGRect, sampler: PixelSampler, pixels: (CGRect) -> CGRect
+    ) -> (text: String, sources: [Range<String.Index>]) {
+        let text = candidate.string
+        let background = sampler.background(around: line)
+        func isCommandKey(_ range: Range<String.Index>, searchingAround: Bool) -> Bool {
+            guard let box = try? candidate.boundingBox(for: range)?.boundingBox else { return false }
+            let glyph = glyphColumns(pixels(box), in: line, sampler: sampler)
+            let ink = inkRect(from: glyph.lowerBound, to: glyph.upperBound, in: line, sampler: sampler)
+            if isCommandKeyShape(ink, mask: sampler.inkMask(in: ink, background: background)) { return true }
+            guard searchingAround else { return false }
+            // In tight Japanese text the next glyph can touch ⌘ ("⌘を"), and
+            // Vision's box can be a character off: look for a square of ink
+            // around the box instead.
+            let size = ink.height
+            guard size >= 6 else { return false }
+            let area = pixels(box)
+            for width in stride(from: (size * 0.8).rounded(), through: (size * 1.2).rounded(), by: 1) {
+                for x in stride(from: (area.minX - width).rounded(), through: area.maxX, by: 1) {
+                    let square = CGRect(x: x, y: ink.minY, width: width, height: size)
+                    let mask = sampler.inkMask(in: square, background: background)
+                    // The ink must reach both sides: a narrow 8 alone isn't ⌘.
+                    guard mask.contains(where: { $0.first == true }), mask.contains(where: { $0.last == true }) else { continue }
+                    if symmetry(of: mask) > 0.8, hasOpenSides(mask) { return true }
+                }
+            }
+            return false
+        }
+        var result = ""
+        var sources: [Range<String.Index>] = []
+        var index = text.startIndex
+        while index < text.endIndex {
+            let next = text.index(after: index)
+            if next < text.endIndex, isDigitPair(in: text, at: index) {
+                let pair = index..<text.index(after: next)
+                if isCommandKey(pair, searchingAround: true) {
+                    result.append("⌘")
+                    sources.append(pair)
+                    index = pair.upperBound
+                    continue
+                }
+            }
+            let character = text[index]
+            let isLoneEight = isLoneEight(in: text, at: index)
+            let mayBeCommandKey = isLoneEight || isCommandKeyPosition(in: text, at: index)
+            result.append(mayBeCommandKey && isCommandKey(index..<next, searchingAround: isLoneEight) ? "⌘" : character)
+            sources.append(index..<next)
+            index = next
+        }
+        return (result, sources)
+    }
+
+    /// An "8" on its own ("選び、8を", "8C"), not in a number or a word
+    /// ("1728x", "se8-73", "18:14").
+    static func isLoneEight(in text: String, at index: String.Index) -> Bool {
+        guard text[index] == "8" else { return false }
+        if index > text.startIndex {
+            let previous = text[text.index(before: index)]
+            if previous.isASCII, previous.isLetter || previous.isNumber || previous == ":" || previous == "." { return false }
+        }
+        let next = text.index(after: index)
+        guard next < text.endIndex else { return true }
+        let following = text[next]
+        return !(following.isASCII && (following.isNumber || following.isLowercase || following == ":" || following == "." || following == "-"))
+    }
+
+    /// Two digits on their own right before a capital letter ("（86CC）"),
+    /// not part of a longer number or a time ("23:02").
+    static func isDigitPair(in text: String, at index: String.Index) -> Bool {
+        let next = text.index(after: index)
+        guard next < text.endIndex, text[index].isASCII, text[index].isNumber,
+              text[next].isASCII, text[next].isNumber else { return false }
+        if index > text.startIndex {
+            let previous = text[text.index(before: index)]
+            if previous.isASCII, previous.isLetter || previous.isNumber || previous == ":" || previous == "." { return false }
+        }
+        let after = text.index(after: next)
+        return after < text.endIndex && text[after].isASCII && text[after].isUppercase
+    }
+
+    /// Vision's box for a character can take in the edge of its neighbors:
+    /// keeps the run of inked columns around its middle.
+    private static func glyphColumns(_ box: CGRect, in line: CGRect, sampler: PixelSampler) -> Range<CGFloat> {
+        let part = CGRect(x: box.minX, y: line.minY, width: box.width, height: line.height)
+        let ink = sampler.inkColumns(in: part, background: sampler.background(around: line))
+        guard !ink.isEmpty else { return box.minX..<box.maxX }
+        // The inked column nearest the middle, then as far as the ink goes.
+        let middle = ink.count / 2
+        guard let center = ink.indices.filter({ ink[$0] }).min(by: { abs($0 - middle) < abs($1 - middle) }) else {
+            return box.minX..<box.maxX
+        }
+        var first = center, last = center
+        while first > 0, ink[first - 1] { first -= 1 }
+        while last < ink.count - 1, ink[last + 1] { last += 1 }
+        return (part.minX + CGFloat(first))..<(part.minX + CGFloat(last + 1))
+    }
+
+    /// A non-Latin character Vision may have put for ⌘ ("み"), right before a
+    /// capital letter or digit that ends a word ("みC を"), not before a word
+    /// in capitals ("のCPU").
+    static func isCommandKeyPosition(in text: String, at index: String.Index) -> Bool {
+        let character = text[index]
+        guard !character.isASCII, !character.isWhitespace, !character.isPunctuation else { return false }
+        let next = text.index(after: index)
+        guard next < text.endIndex, text[next].isASCII, text[next].isUppercase || text[next].isNumber else { return false }
+        let after = text.index(after: next)
+        if after < text.endIndex, text[after].isASCII, text[after].isLetter || text[after].isNumber { return false }
+        return true
+    }
+
+    /// ⌘ is about as wide as it's tall (an 8 is half as wide) and looks the
+    /// same flipped left to right and top to bottom (kana don't).
+    static func isCommandKeyShape(_ ink: CGRect, mask: [[Bool]]) -> Bool {
+        guard ink.height > 0 else { return false }
+        let ratio = ink.width / ink.height
+        guard ratio > 0.8, ratio < 1.25 else { return false }
+        return symmetry(of: mask) > 0.75 && hasOpenSides(mask)
+    }
+
+    /// ⌘'s loops sit in its corners, with nothing between them on the outer
+    /// edges, unlike boxed kanji such as 回 and 口.
+    static func hasOpenSides(_ mask: [[Bool]]) -> Bool {
+        let height = mask.count
+        guard height >= 3, let width = mask.first?.count, width >= 3 else { return false }
+        let edge = max(1, width / 8)
+        let middle = (height * 2 / 5)..<(height * 3 / 5 + 1)
+        let left = middle.filter { y in mask[y].prefix(edge).contains(true) }.count
+        let right = middle.filter { y in mask[y].suffix(edge).contains(true) }.count
+        return Double(max(left, right)) < Double(middle.count) * 0.5
+    }
+
+    /// How much of the ink stays ink when flipped, the worse of the two flips.
+    static func symmetry(of mask: [[Bool]]) -> Double {
+        let height = mask.count
+        guard height > 0, let width = mask.first?.count, width > 0 else { return 0 }
+        var ink = 0, horizontal = 0, vertical = 0
+        for y in 0..<height {
+            for x in 0..<width where mask[y][x] {
+                ink += 1
+                if mask[y][width - 1 - x] { horizontal += 1 }
+                if mask[height - 1 - y][x] { vertical += 1 }
+            }
+        }
+        guard ink > 0 else { return 0 }
+        return Double(min(horizontal, vertical)) / Double(ink)
     }
 
     /// An icon read as symbols ("◎", "※"), or as one character with a count
@@ -355,6 +509,13 @@ struct PixelSampler: Sendable {
         let minY = Int(rect.minY), maxY = Int(rect.maxY)
         return (Int(rect.minX)..<Int(rect.maxX)).map { x in
             (minY..<maxY).contains { y in pixel(x, y).distance(to: background) > 0.25 }
+        }
+    }
+
+    /// Which pixels of `rect` are ink, row by row from the top.
+    func inkMask(in rect: CGRect, background: RGB) -> [[Bool]] {
+        (Int(rect.minY)..<Int(rect.maxY)).map { y in
+            (Int(rect.minX)..<Int(rect.maxX)).map { x in pixel(x, y).distance(to: background) > 0.25 }
         }
     }
 

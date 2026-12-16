@@ -145,3 +145,53 @@ struct ScreenEngineTests {
         #expect(ScreenTranslationModel.engine(isAppleEnabled: false, isClaudeEnabled: false, chosen: .apple) == nil)
     }
 }
+
+struct ScreenCommandKeyTests {
+    private func position(_ text: String, _ offset: Int) -> Bool {
+        ScreenText.isCommandKeyPosition(in: text, at: text.index(text.startIndex, offsetBy: offset))
+    }
+
+    @Test func findsWhereVisionPutsSomethingElseForCommand() {
+        #expect(position("選んでみCを2回", 3))
+        #expect(position("選んでおC", 3))
+        // Kana before a word in capitals, or a lowercase letter, stay.
+        #expect(!position("のCPU", 0))
+        #expect(!position("みc", 0))
+        #expect(!position("ABC", 1))
+    }
+
+    @Test func checksOnlyEightsOnTheirOwn() {
+        func lone(_ text: String, _ offset: Int) -> Bool {
+            ScreenText.isLoneEight(in: text, at: text.index(text.startIndex, offsetBy: offset))
+        }
+        #expect(lone("選び、8を押した", 3))
+        #expect(lone("press 8C twice", 6))
+        #expect(!lone("1728x1006", 2))
+        #expect(!lone("se8-73", 2))
+        #expect(!lone("18:14", 1))
+        #expect(lone("8 items", 0))
+    }
+
+    @Test func findsDigitPairsVisionReadsForCommand() {
+        let text = "（86CC）"
+        #expect(ScreenText.isDigitPair(in: text, at: text.index(after: text.startIndex)))
+        let longer = "1986年"
+        #expect(!ScreenText.isDigitPair(in: longer, at: longer.index(longer.startIndex, offsetBy: 2)))
+        let time = "23:02"
+        #expect(!ScreenText.isDigitPair(in: time, at: time.index(time.startIndex, offsetBy: 3)))
+    }
+
+    @Test func commandIsSquareAndSymmetric() {
+        // A ring with four loops, like ⌘.
+        let size = 9
+        let command = (0..<size).map { y in (0..<size).map { x in
+            [0, 2, 6, 8].contains(x) && [0, 2, 6, 8].contains(y) || x == 2 || x == 6 || y == 2 || y == 6
+        } }
+        #expect(ScreenText.isCommandKeyShape(CGRect(x: 0, y: 0, width: 9, height: 9), mask: command))
+        // An 8 is half as wide.
+        #expect(!ScreenText.isCommandKeyShape(CGRect(x: 0, y: 0, width: 5, height: 9), mask: command))
+        // A kana-like stroke isn't symmetric.
+        let stroke = (0..<size).map { y in (0..<size).map { x in x == y || (y == 0 && x < 4) } }
+        #expect(!ScreenText.isCommandKeyShape(CGRect(x: 0, y: 0, width: 9, height: 9), mask: stroke))
+    }
+}
