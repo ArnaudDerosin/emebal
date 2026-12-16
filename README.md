@@ -106,6 +106,12 @@ small panel, right where you're working.
   it. For example, answer a Japanese Slack message from notes in English.
   Names, numbers and dates are kept, and nothing is made up: missing details
   become placeholders like [name].
+- **Translate Screen Area.** Choose **Translate Screen Area…** in the menu
+  and drag over any part of the screen, even text you can't select, such as
+  an image or a table in a shared screen: the translation is drawn over the
+  text, in place, keeping the layout. It uses Apple or Claude, whichever is
+  on in the menu (with both on, switch on the translation itself). Select one
+  area after another, and press Esc when you're done.
 - **Romaji.** Japanese originals show their reading in romaji underneath,
   like Google Translate ("Tōkyō ni ikitai desu"), worked out on your Mac.
 - **Out of the way.** A quiet panel near the cursor that closes when you click
@@ -232,7 +238,7 @@ To work on the code, open the folder in Xcode (`open Package.swift`) or run
 2. Drag **Emebal** from Applications to the Trash.
 3. Optionally, remove what it leaves behind:
    - Emebal in **System Settings → Privacy & Security → Accessibility**
-     (select it and click **−**)
+     and in **Screen & System Audio Recording** (select it and click **−**)
    - its preferences:
      `defaults delete io.github.arnaudderosin.emebal`
    - its statistics: the folder `~/Library/Application Support/Emebal`
@@ -266,6 +272,16 @@ EMEBAL_SIGN_IDENTITY="Emebal Local Signing" ./scripts/build-app.sh --install
 ```
 
 </details>
+
+### Allow Screen Recording
+
+**Translate Screen Area…** needs to see the screen: the first time, macOS asks
+you to allow Emebal in
+**System Settings → Privacy & Security → Screen & System Audio Recording**,
+then to quit and reopen it. Emebal takes one picture of each screen when you
+choose the command, never records, and reads the text in it on your Mac. With
+Apple, nothing leaves your Mac; with Claude, only the text of the area you
+selected goes to Claude, as for any translation.
 
 ### From scripts and other apps
 
