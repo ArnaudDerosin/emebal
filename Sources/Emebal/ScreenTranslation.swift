@@ -69,13 +69,18 @@ final class ScreenTranslator {
 
     private func showSelection(_ image: CGImage, on screen: NSScreen) {
         let scale = CGFloat(image.width) / screen.frame.width
-        let window = KeyWindow(
+        // A non-activating panel takes the keyboard (Esc) right away, even
+        // while another app such as Slack stays active and refuses to hand
+        // over; a plain window only got it after a first click.
+        let window = KeyPanel(
             contentRect: screen.frame,
-            styleMask: [.borderless],
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
         window.level = .screenSaver
+        window.isFloatingPanel = true
+        window.hidesOnDeactivate = false
         window.isOpaque = true
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.onCancel = { [weak self] in self?.close() }
@@ -86,7 +91,6 @@ final class ScreenTranslator {
             onCancel: { [weak self] in self?.close() }
         ))
         window.setFrame(screen.frame, display: true)
-        NSApplication.shared.activate()
         window.makeKeyAndOrderFront(nil)
         selectionWindows.append(window)
     }
@@ -188,13 +192,7 @@ private final class FirstMouseHostingView<Content: View>: NSHostingView<Content>
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// A borderless window that still takes the keyboard, for Esc.
-private final class KeyWindow: NSWindow {
-    var onCancel: (() -> Void)?
-    override var canBecomeKey: Bool { true }
-    override func cancelOperation(_ sender: Any?) { onCancel?() }
-}
-
+/// A borderless panel that still takes the keyboard, for Esc.
 private final class KeyPanel: NSPanel {
     var onCancel: (() -> Void)?
     override var canBecomeKey: Bool { true }
