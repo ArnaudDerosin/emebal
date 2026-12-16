@@ -6,6 +6,8 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-16
+
 Emebal 1.0: translate anything on your screen, even text you can't select.
 
 ![Translate Screen Area: select any part of the screen, a picture, a shared screen or a slide in a meeting, and read the translation in place](https://github.com/ArnaudDerosin/emebal/raw/main/.github/assets/screen-area.gif)
@@ -270,7 +272,8 @@ The first release of Emebal: select text anywhere, hold ⌘ and press C twice
 - `./scripts/build-app.sh --install` builds Emebal and installs it in
   Applications.
 
-[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.0.0
 [0.9.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.9.0
 [0.8.1]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.8.1
 [0.8.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.8.0
