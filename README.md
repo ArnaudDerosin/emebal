@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/macOS-15%2B-000000?logo=apple&logoColor=white" alt="macOS 15+">
   <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-B5713F" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/status-early%20development-D9BF94" alt="Status: early development">
+  <img src="https://img.shields.io/badge/status-stable-D9BF94" alt="Status: stable">
 </p>
 
 <p align="center">
