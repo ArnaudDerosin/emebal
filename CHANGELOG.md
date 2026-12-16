@@ -6,6 +6,10 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+Emebal 1.0: translate anything on your screen, even text you can't select.
+
+![Translate Screen Area: select any part of the screen, a picture, a shared screen or a slide in a meeting, and read the translation in place](https://github.com/ArnaudDerosin/emebal/raw/main/.github/assets/screen-area.gif)
+
 ### Added
 
 - **Translate Screen Area:** select an area of the screen and Emebal draws
