@@ -269,28 +269,60 @@ final class ScreenTranslationModel {
         self.settings = settings
     }
 
+    /// The text found in the area, read once: changing the language only
+    /// translates it again.
+    private var textBlocks: [TextBlock] = []
+    private var source: Locale.Language?
+    /// Counts translations: results from an earlier language are ignored.
+    private var request = 0
+
+    var target: TargetLanguage { settings.targetLanguage }
+
     func start() {
         let image = image
-        let scale = scale
-        let target = settings.targetLanguage
         Task {
-            let found = await Task.detached { () -> (Locale.Language?, [ScreenBlock])? in
+            let found = await Task.detached { () -> [TextBlock]? in
                 guard let lines = try? await ScreenText.lines(in: image) else { return nil }
-                let textBlocks = ScreenText.blocks(from: lines).filter { ScreenText.hasWords($0.text) }
-                let source = LanguageDetection.detect(textBlocks.map(\.text).joined(separator: "\n"))
-                let blocks = Self.layout(textBlocks, in: image, scale: scale, skipping: target.localeLanguage)
-                return (source, blocks)
+                return ScreenText.blocks(from: lines).filter { ScreenText.hasWords($0.text) }
             }.value
-            guard let (source, blocks) = found, !blocks.isEmpty, let source else {
+            guard let found, !found.isEmpty,
+                  let source = LanguageDetection.detect(found.map(\.text).joined(separator: "\n"))
+            else {
                 status = .message(String(localized: "No text to translate here."))
                 return
             }
+            textBlocks = found
+            self.source = source
+            translate(into: target, isFirst: true)
+        }
+    }
+
+    /// Translates the area into `language`, which becomes the language for
+    /// every translation, as in the panel.
+    func setTarget(_ language: TargetLanguage) {
+        guard language.id != target.id else { return }
+        settings.targetLanguageID = language.id
+        translate(into: language, isFirst: false)
+    }
+
+    private func translate(into target: TargetLanguage, isFirst: Bool) {
+        guard let source else { return }
+        request += 1
+        let current = request
+        blocks = []
+        configuration = nil
+        if LanguageDetection.isSame(source, target.localeLanguage) {
+            status = .message(String(localized: "This text is already in \(LanguageDetection.name(of: source))."))
+            return
+        }
+        status = .translating
+        let image = image, scale = scale, textBlocks = textBlocks
+        Task {
+            let blocks = await Task.detached {
+                Self.layout(textBlocks, in: image, scale: scale, skipping: target.localeLanguage)
+            }.value
+            guard current == request else { return }
             self.blocks = blocks
-            if LanguageDetection.isSame(source, target.localeLanguage) {
-                status = .message(String(localized: "This text is already in \(LanguageDetection.name(of: source))."))
-                return
-            }
-            status = .translating
             configuration = TranslationSession.Configuration(source: source, target: target.localeLanguage)
             UsageLog.shared.record(UsageEntry(
                 text: blocks.map(\.text).joined(separator: "\n"),
@@ -304,15 +336,17 @@ final class ScreenTranslationModel {
     /// Runs in the view's `.translationTask`; each block appears as soon as
     /// Apple translated it.
     func translate(with session: TranslationSession) async {
+        let current = request
         let requests = blocks.map { TranslationSession.Request(sourceText: $0.text, clientIdentifier: String($0.id)) }
         do {
             for try await response in session.translate(batch: requests) {
+                guard current == request else { return }
                 guard let id = response.clientIdentifier.flatMap(Int.init),
                       let index = blocks.firstIndex(where: { $0.id == id })
                 else { continue }
                 blocks[index].translation = response.targetText
             }
-            status = .done
+            if current == request { status = .done }
         } catch is CancellationError {
             return
         } catch {
@@ -408,6 +442,14 @@ private struct ScreenTranslationView: View {
             alignment: .topLeading
         )
         .overlay(alignment: .bottomTrailing) { statusLabel }
+        .overlay(alignment: .topLeading) {
+            if isHovering || model.status != .done {
+                TargetLanguageMenu(target: model.target, onSelect: model.setTarget)
+                    .padding(.horizontal, 2)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                    .padding(6)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             if isHovering {
                 Button(action: onClose) {
