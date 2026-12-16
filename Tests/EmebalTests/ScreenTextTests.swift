@@ -73,6 +73,14 @@ struct ScreenTextGapTests {
         #expect(!ScreenText.isDecoration("を"))
         #expect(!ScreenText.isDecoration("ー"))
         #expect(!ScreenText.isDecoration("新規"))
+        #expect(ScreenText.isDecoration("※"))
+        // Punctuation in a time isn't an icon.
+        #expect(!ScreenText.isDecoration("13:58"))
+    }
+
+    @Test func mixedTitlesWithJapaneseNeedTranslating() {
+        #expect(ScreenText.hasCJK("Remo4 HW改善"))
+        #expect(!ScreenText.hasCJK("Not started"))
     }
 
     @Test func findsWideGapsButNotSpacesBetweenWords() {
@@ -80,6 +88,6 @@ struct ScreenTextGapTests {
         // a 5-point space between words doesn't.
         let sampler = row([10..<60, 65..<100, 112..<150])
         let gaps = ScreenText.gaps(in: CGRect(x: 0, y: 0, width: 200, height: 20), sampler: sampler)
-        #expect(gaps == [106])
+        #expect(gaps.map(\.midX) == [106])
     }
 }

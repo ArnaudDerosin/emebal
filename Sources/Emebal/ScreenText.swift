@@ -83,7 +83,8 @@ enum ScreenText {
             let text = candidate.string
             let lineRect = pixels(observation.boundingBox)
             guard let sampler else { return [TextLine(text: text, rect: lineRect)] }
-            let gaps = ScreenText.gaps(in: lineRect, sampler: sampler)
+            let gapRanges = ScreenText.gaps(in: lineRect, sampler: sampler)
+            let gaps = gapRanges.map(\.midX)
             guard !gaps.isEmpty else { return [TextLine(text: text, rect: lineRect)] }
             // Each character goes to the part between two gaps that its
             // center falls in; a segment can span several parts.
@@ -116,10 +117,33 @@ enum ScreenText {
             }
             let last = segments.count - 1
             // The most pieces at each end that together look like decoration.
-            let start = (0..<last).last { isDecoration(joined(0, $0)) }.map { $0 + 1 } ?? 0
-            let end = ((start + 1)...max(start + 1, last)).first { $0 <= last && isDecoration(joined($0, last)) }.map { $0 - 1 } ?? last
-            guard start > 0 || end < segments.count - 1 else { return [TextLine(text: text, rect: lineRect)] }
             let bounds = [lineRect.minX] + gaps + [lineRect.maxX]
+            // An icon read as one Latin letter or digit ("O" for "◎", "7"
+            // for "↗"): its ink is about square, unlike real letters and
+            // digits, and it's followed (or preceded) by a gap much wider
+            // than a space.
+            func isIcon(_ index: Int) -> Bool {
+                let visible = text[segments[index].range].filter { !$0.isWhitespace }
+                guard visible.count == 1, let character = visible.first,
+                      character.isASCII, character.isLetter || character.isNumber
+                else { return false }
+                let gapIndex = index == 0 ? segments[index].lastPart : segments[index].firstPart - 1
+                guard gapRanges.indices.contains(gapIndex),
+                      gapRanges[gapIndex].width > lineRect.height * 0.6
+                else { return false }
+                let ink = ScreenText.inkRect(
+                    from: bounds[segments[index].firstPart], to: bounds[segments[index].lastPart + 1],
+                    in: lineRect, sampler: sampler
+                )
+                let ratio = ink.width / max(ink.height, 1)
+                return ratio > 0.75 && ratio < 1.33 && ink.height > lineRect.height * 0.4
+            }
+            func decoration(_ first: Int, _ last: Int) -> Bool {
+                isDecoration(joined(first, last)) || (first == last && isIcon(first))
+            }
+            let start = (0..<last).last { decoration(0, $0) }.map { $0 + 1 } ?? 0
+            let end = ((start + 1)...max(start + 1, last)).first { $0 <= last && decoration($0, last) }.map { $0 - 1 } ?? last
+            guard start > 0 || end < segments.count - 1 else { return [TextLine(text: text, rect: lineRect)] }
             func line(_ range: Range<String.Index>, parts: ClosedRange<Int>) -> TextLine {
                 let ink = ScreenText.inkBounds(from: bounds[parts.lowerBound], to: bounds[parts.upperBound + 1], in: lineRect, sampler: sampler)
                 return TextLine(text: String(text[range]), rect: ink)
@@ -135,7 +159,7 @@ enum ScreenText {
         }
     }
 
-    /// An icon read as symbols ("◎"), or as one character with a count
+    /// An icon read as symbols ("◎", "※"), or as one character with a count
     /// ("日 2", "日2"). A plain number ("1"), a lone kana ("を") or a
     /// Japanese mark ("ー") is text.
     static func isDecoration(_ text: Substring) -> Bool {
@@ -144,8 +168,9 @@ enum ScreenText {
         let digits = visible.filter { CharacterSet.decimalDigits.contains($0) }.count
         switch letters {
         case 0:
+            // Symbols such as ◎ ※ ● ★, not ordinary punctuation ("13:58").
             let isJapaneseMark = { (scalar: Unicode.Scalar) in (0x3000...0x30FF).contains(scalar.value) || (0xFF00...0xFFEF).contains(scalar.value) }
-            return visible.contains { !CharacterSet.decimalDigits.contains($0) && !isJapaneseMark($0) && !".,".unicodeScalars.contains($0) }
+            return visible.contains { !$0.isASCII && !isJapaneseMark($0) }
         case 1:
             return digits > 0
         default:
@@ -159,23 +184,34 @@ enum ScreenText {
     /// Where a line has a wide empty gap (at least 30% of its height), as the
     /// x of each gap's middle: Vision reads a row as one line even across
     /// columns, or with an icon and a count after a title ("◎ Title  💬 2").
-    static func gaps(in rect: CGRect, sampler: PixelSampler) -> [CGFloat] {
+    static func gaps(in rect: CGRect, sampler: PixelSampler) -> [(midX: CGFloat, width: CGFloat)] {
         let background = sampler.background(around: rect)
         let ink = sampler.inkColumns(in: rect, background: background)
         guard let first = ink.firstIndex(of: true), let last = ink.lastIndex(of: true) else { return [] }
-        var gaps: [CGFloat] = []
+        var gaps: [(midX: CGFloat, width: CGFloat)] = []
         var start: Int?
         for x in first...last {
             if !ink[x] {
                 if start == nil { start = x }
             } else if let gapStart = start {
                 if CGFloat(x - gapStart) >= rect.height * 0.3 {
-                    gaps.append(rect.minX + CGFloat(gapStart + x) / 2)
+                    gaps.append((rect.minX + CGFloat(gapStart + x) / 2, CGFloat(x - gapStart)))
                 }
                 start = nil
             }
         }
         return gaps
+    }
+
+    /// The ink between two x positions of a line, in both directions.
+    static func inkRect(from minX: CGFloat, to maxX: CGFloat, in line: CGRect, sampler: PixelSampler) -> CGRect {
+        let columns = inkBounds(from: minX, to: maxX, in: line, sampler: sampler)
+        let background = sampler.background(around: line)
+        let rows = (Int(line.minY)..<Int(line.maxY)).filter { y in
+            sampler.inkColumns(in: CGRect(x: columns.minX, y: CGFloat(y), width: columns.width, height: 1), background: background).contains(true)
+        }
+        guard let top = rows.first, let bottom = rows.last else { return columns }
+        return CGRect(x: columns.minX, y: CGFloat(top), width: columns.width, height: CGFloat(bottom - top + 1))
     }
 
     /// The part of the line between two x positions that has ink.
@@ -222,6 +258,16 @@ enum ScreenText {
         // "well-" + "known": the hyphen is part of the word.
         if last == "-" { return first + second }
         return first + " " + second
+    }
+
+    /// Whether the text has any Japanese, Chinese or Korean.
+    static func hasCJK(_ text: String) -> Bool {
+        text.contains(where: isCJK)
+    }
+
+    /// Whether the language is Japanese, Chinese or Korean.
+    static func isCJK(_ language: Locale.Language) -> Bool {
+        [.japanese, .chinese, .korean].contains(language.languageCode)
     }
 
     private static func isCJK(_ character: Character) -> Bool {

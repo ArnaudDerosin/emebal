@@ -363,7 +363,11 @@ final class ScreenTranslationModel {
         let rects = textBlocks.map(\.rect)
         let size = CGSize(width: CGFloat(image.width), height: CGFloat(image.height))
         return textBlocks.enumerated().compactMap { index, block in
-            if let language = LanguageDetection.detect(block.text), LanguageDetection.isSame(language, target) {
+            // Left as it is when already in the target language. Mixed text
+            // with any Japanese, Chinese or Korean in it ("Remo4 HW改善")
+            // still needs translating into other languages.
+            if let language = LanguageDetection.detect(block.text), LanguageDetection.isSame(language, target),
+               !(ScreenText.hasCJK(block.text) && !ScreenText.isCJK(target)) {
                 return nil
             }
             let rect = block.rect
