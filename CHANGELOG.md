@@ -6,6 +6,13 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Translate Screen Area:** select an area of the screen and Emebal draws
+  Apple's translation over the text, in place, keeping tables and layout.
+  The text is read and translated on your Mac. It needs the Screen Recording
+  permission.
+
 ## [0.9.0] - 2026-12-12
 
 ### Added

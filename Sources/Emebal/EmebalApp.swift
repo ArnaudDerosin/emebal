@@ -13,6 +13,7 @@ struct EmebalApp: App {
                 settings: settings,
                 loginItem: loginItem,
                 onTranslateClipboard: { appDelegate.translateClipboard() },
+                onTranslateScreen: { appDelegate.translateScreen() },
                 onShowStats: { appDelegate.showStats() },
                 onCompose: { appDelegate.showCompose() }
             )
@@ -28,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let panel = TranslationPanel()
     private let statsWindow = StatsWindow()
     private let composeWindow = ComposeWindow()
+    private let screenTranslator = ScreenTranslator()
     private var monitor: DoubleCopyMonitor?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -80,6 +82,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             !text.isEmpty
         else { return nil }
         return text
+    }
+
+    func translateScreen() {
+        screenTranslator.start()
     }
 
     func showStats() {

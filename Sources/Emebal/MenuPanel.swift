@@ -9,6 +9,7 @@ struct MenuPanel: View {
     @Bindable var settings: AppSettings
     let loginItem: LoginItem
     let onTranslateClipboard: () -> Void
+    let onTranslateScreen: () -> Void
     let onShowStats: () -> Void
     let onCompose: () -> Void
 
@@ -49,6 +50,10 @@ struct MenuPanel: View {
             MenuAction("Translate Clipboard", icon: MenuBarIcon.wedges) {
                 closeMenu()
                 onTranslateClipboard()
+            }
+            MenuAction("Translate Screen Area…", icon: NSImage(systemSymbolName: "text.viewfinder", accessibilityDescription: nil)) {
+                closeMenu()
+                onTranslateScreen()
             }
             MenuAction("Compose…", icon: MenuBarIcon.compose) {
                 closeMenu()

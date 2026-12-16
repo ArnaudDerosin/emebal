@@ -50,6 +50,9 @@
 /* MenuPanel.swift */
 "Allow Accessibility to Use ⌘C C…" = "Allow Accessibility to Use ⌘C C…";
 
+/* ScreenTranslation.swift */
+"Allow Emebal to Read Your Screen" = "Allow Emebal to Read Your Screen";
+
 /* TranslationModel.swift */
 "Apple can't translate %@ to %@." = "Apple can't translate %@ to %@.";
 
@@ -73,6 +76,9 @@
 
 /* StatsView.swift */
 "Busiest Hour" = "Busiest Hour";
+
+/* ScreenTranslation.swift */
+"Cancel" = "Cancel";
 
 /* AppSettings.swift */
 "Casual" = "Casual";
@@ -125,7 +131,7 @@
 /* Compose.swift */
 "Clear the message" = "Clear the message";
 
-/* TranslationView.swift */
+/* ScreenTranslation.swift, TranslationView.swift */
 "Close (Esc)" = "Close (Esc)";
 
 /* MenuPanel.swift */
@@ -245,6 +251,9 @@
 /* StatsView.swift */
 "More" = "More";
 
+/* ScreenTranslation.swift */
+"No text to translate here." = "No text to translate here.";
+
 /* StatsView.swift */
 "No translations yet" = "No translations yet";
 
@@ -256,6 +265,9 @@
 
 /* MenuPanel.swift */
 "Open at Login" = "Open at Login";
+
+/* ScreenTranslation.swift */
+"Open System Settings" = "Open System Settings";
 
 /* TranslationView.swift */
 "Open Terminal" = "Open Terminal";
@@ -284,6 +296,9 @@
 /* MenuPanel.swift */
 "Quit Emebal" = "Quit Emebal";
 
+/* ScreenTranslation.swift */
+"Reading text…" = "Reading text…";
+
 /* UpdateWindow.swift */
 "Remind Me Later" = "Remind Me Later";
 
@@ -307,6 +322,9 @@
 
 /* StatsView.swift */
 "Select some text, press ⌘C C, then come back here." = "Select some text, press ⌘C C, then come back here.";
+
+/* ScreenTranslation.swift */
+"Select the text to translate. Esc to cancel." = "Select the text to translate. Esc to cancel.";
 
 /* TranslationView.swift */
 "Session %@" = "Session %@";
@@ -347,11 +365,17 @@
 /* StatsView.swift */
 "This Month" = "This Month";
 
+/* ScreenTranslation.swift */
+"This text is already in %@." = "This text is already in %@.";
+
 /* StatsView.swift */
 "This Week" = "This Week";
 
 /* StatsView.swift */
 "Time" = "Time";
+
+/* ScreenTranslation.swift */
+"To translate an area of the screen, turn on Emebal in System Settings → Privacy & Security → Screen & System Audio Recording, then try again. The text is read on your Mac." = "To translate an area of the screen, turn on Emebal in System Settings → Privacy & Security → Screen & System Audio Recording, then try again. The text is read on your Mac.";
 
 /* UpdateWindow.swift */
 "To update, quit Emebal and replace it in Applications with the new one, then allow it again in Accessibility for ⌘C C." = "To update, quit Emebal and replace it in Applications with the new one, then allow it again in Accessibility for ⌘C C.";
@@ -371,7 +395,10 @@
 /* MenuPanel.swift */
 "Translate Clipboard" = "Translate Clipboard";
 
-/* TranslationView.swift */
+/* MenuPanel.swift */
+"Translate Screen Area…" = "Translate Screen Area…";
+
+/* ScreenTranslation.swift, TranslationView.swift */
 "Translating…" = "Translating…";
 
 /* MenuPanel.swift */

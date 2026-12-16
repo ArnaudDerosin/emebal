@@ -9,6 +9,8 @@ enum TranslationTrigger: String, Codable, Sendable {
     case menu
     /// An emebal://translate link, opened by another app or a script.
     case url
+    /// Translate Screen Area, in the menu.
+    case screen
 }
 
 /// One translation, as counted for the statistics. The text itself is never
