@@ -140,7 +140,8 @@ struct ScreenEngineTests {
     @Test func followsThePanelWhenOnlyOneEngineIsOn() {
         #expect(ScreenTranslationModel.engine(isAppleEnabled: false, isClaudeEnabled: true, chosen: .apple) == .claude)
         #expect(ScreenTranslationModel.engine(isAppleEnabled: true, isClaudeEnabled: false, chosen: .claude) == .apple)
-        // Both on (or both off): the last choice on the toolbar.
+        // Both on: the last choice on the toolbar. Both off: none.
         #expect(ScreenTranslationModel.engine(isAppleEnabled: true, isClaudeEnabled: true, chosen: .claude) == .claude)
+        #expect(ScreenTranslationModel.engine(isAppleEnabled: false, isClaudeEnabled: false, chosen: .apple) == nil)
     }
 }

@@ -134,8 +134,11 @@
 /* Compose.swift */
 "Clear the message" = "Clear the message";
 
-/* ScreenTranslation.swift, TranslationView.swift */
+/* TranslationView.swift */
 "Close (Esc)" = "Close (Esc)";
+
+/* ScreenTranslation.swift */
+"Close this translation and select another area. Esc to finish." = "Close this translation and select another area. Esc to finish.";
 
 /* MenuPanel.swift */
 "Close When Clicking Outside" = "Close When Clicking Outside";

@@ -4,12 +4,14 @@ import SwiftUI
 import Translation
 
 /// Translate Screen Area: freezes the screen, lets the user select an area,
-/// then draws Apple's translation over the text, in place, like a camera
-/// translation app. The text is read and translated on the Mac.
+/// then draws the translation over the text, in place, like a camera
+/// translation app. The frozen screen stays until Esc: closing a translation,
+/// or selecting another area, translates the next one.
 @MainActor
 final class ScreenTranslator {
     /// One per screen: the area can be selected on any of them.
     private var selectionWindows: [NSWindow] = []
+    private var selectionAreas: [SelectionArea] = []
     private var overlay: NSPanel?
     private var overlayModel: ScreenTranslationModel?
     private var toolbar: NSPanel?
@@ -82,13 +84,16 @@ final class ScreenTranslator {
             backing: .buffered,
             defer: false
         )
-        window.level = .screenSaver
+        window.level = Self.selectionLevel
         window.isFloatingPanel = true
         window.hidesOnDeactivate = false
         window.isOpaque = true
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.onCancel = { [weak self] in self?.close() }
+        let area = SelectionArea()
+        selectionAreas.append(area)
         window.contentView = SelectionHostingView(rootView: SelectionView(
+            area: area,
             image: image,
             scale: scale,
             onSelect: { [weak self] rect in self?.translate(rect, of: image, scale: scale, on: screen) },
@@ -104,7 +109,9 @@ final class ScreenTranslator {
 
     /// `rect` is in points, from the screen's top left.
     private func translate(_ rect: CGRect, of image: CGImage, scale: CGFloat, on screen: NSScreen) {
-        closeSelection()
+        closeTranslation(clearingSelection: false)
+        // Only the new area stays clear, on whichever screen it is.
+        for area in selectionAreas where area.selection != rect { area.clear() }
         let pixels = CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale).integral
         guard let crop = image.cropping(to: pixels) else { return }
 
@@ -120,7 +127,7 @@ final class ScreenTranslator {
             backing: .buffered,
             defer: false
         )
-        panel.level = .floating
+        panel.level = Self.translationLevel
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
         panel.hasShadow = true
@@ -138,7 +145,7 @@ final class ScreenTranslator {
             defer: false
         )
         toolbar.isFloatingPanel = true
-        toolbar.level = .floating
+        toolbar.level = Self.translationLevel
         toolbar.hidesOnDeactivate = false
         toolbar.hasShadow = true
         toolbar.backgroundColor = .clear
@@ -147,7 +154,7 @@ final class ScreenTranslator {
         toolbar.onCancel = { [weak self] in self?.close() }
         toolbar.contentView = FirstMouseHostingView(rootView: ScreenToolbarView(
             model: model,
-            onClose: { [weak self] in self?.close() },
+            onClose: { [weak self] in self?.closeTranslation(clearingSelection: true) },
             onResize: { [weak self, weak toolbar] size in
                 guard let self, let toolbar, let overlay = self.overlay else { return }
                 toolbar.setFrame(Self.toolbarFrame(size: size, next: overlay.frame, on: screen.visibleFrame), display: true)
@@ -174,20 +181,34 @@ final class ScreenTranslator {
         return NSRect(x: x, y: y, width: size.width, height: size.height)
     }
 
-    private func closeSelection() {
-        if !selectionWindows.isEmpty { NSCursor.arrow.set() }
-        for window in selectionWindows { window.orderOut(nil) }
-        selectionWindows = []
-    }
+    /// Under the menu bar, which stays live over the frozen screen: Emebal's
+    /// menu can turn Apple or Claude on while an area is translated.
+    private static let selectionLevel = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 2)
+    /// Above the frozen screen, which stays to select the next area.
+    private static let translationLevel = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
 
-    func close() {
-        closeSelection()
+    /// Back to the frozen screen, to select another area.
+    private func closeTranslation(clearingSelection: Bool) {
         toolbar?.orderOut(nil)
         toolbar = nil
         overlay?.orderOut(nil)
         overlay = nil
         overlayModel?.cancel()
         overlayModel = nil
+        guard clearingSelection else { return }
+        for area in selectionAreas { area.clear() }
+        let mouse = NSEvent.mouseLocation
+        (selectionWindows.first { NSMouseInRect(mouse, $0.frame, false) } ?? selectionWindows.first)?.makeKey()
+        if !selectionWindows.isEmpty { NSCursor.crosshair.set() }
+    }
+
+    /// Esc: the translation and the frozen screen.
+    func close() {
+        closeTranslation(clearingSelection: false)
+        if !selectionWindows.isEmpty { NSCursor.arrow.set() }
+        for window in selectionWindows { window.orderOut(nil) }
+        selectionWindows = []
+        selectionAreas = []
     }
 }
 
@@ -218,13 +239,21 @@ private final class SelectionHostingView<Content: View>: FirstMouseHostingView<C
 
     override func mouseEntered(with event: NSEvent) {
         super.mouseEntered(with: event)
+        let under = NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0)
+        guard under == window?.windowNumber else { return }
         window?.makeKey()
         NSCursor.crosshair.set()
     }
 
     override func mouseMoved(with event: NSEvent) {
         super.mouseMoved(with: event)
-        NSCursor.crosshair.set()
+        let under = NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0)
+        (under == window?.windowNumber ? NSCursor.crosshair : NSCursor.arrow).set()
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        NSCursor.arrow.set()
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -245,16 +274,14 @@ private final class KeyPanel: NSPanel {
 }
 
 /// The frozen screen, slightly dimmed, with the area being selected clear.
-private struct SelectionView: View {
-    let image: CGImage
-    let scale: CGFloat
-    let onSelect: (CGRect) -> Void
-    let onCancel: () -> Void
+/// The area being selected on one screen, cleared when its translation
+/// closes or another area is selected.
+@MainActor @Observable
+private final class SelectionArea {
+    var start: CGPoint?
+    var current: CGPoint?
 
-    @State private var start: CGPoint?
-    @State private var current: CGPoint?
-
-    private var selection: CGRect? {
+    var selection: CGRect? {
         guard let start, let current else { return nil }
         return CGRect(
             x: min(start.x, current.x),
@@ -263,6 +290,21 @@ private struct SelectionView: View {
             height: abs(start.y - current.y)
         )
     }
+
+    func clear() {
+        start = nil
+        current = nil
+    }
+}
+
+private struct SelectionView: View {
+    let area: SelectionArea
+    let image: CGImage
+    let scale: CGFloat
+    let onSelect: (CGRect) -> Void
+    let onCancel: () -> Void
+
+    private var selection: CGRect? { area.selection }
 
     var body: some View {
         GeometryReader { geometry in
@@ -295,13 +337,12 @@ private struct SelectionView: View {
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { value in
-                    start = value.startLocation
-                    current = value.location
+                    area.start = value.startLocation
+                    area.current = value.location
                 }
                 .onEnded { _ in
                     guard let selection, selection.width >= 8, selection.height >= 8 else {
-                        start = nil
-                        current = nil
+                        area.clear()
                         return
                     }
                     onSelect(selection)
@@ -356,18 +397,22 @@ final class ScreenTranslationModel {
         self.image = image
         self.scale = scale
         self.settings = settings
-        self.engine = Self.engine(
-            isAppleEnabled: settings.isAppleEnabled, isClaudeEnabled: settings.isClaudeEnabled, chosen: settings.screenEngine
-        )
     }
 
-    nonisolated static func engine(isAppleEnabled: Bool, isClaudeEnabled: Bool, chosen: ScreenEngine) -> ScreenEngine {
+    /// The engine the menu leaves on; the last one chosen here when both are
+    /// on; none when both are off.
+    nonisolated static func engine(isAppleEnabled: Bool, isClaudeEnabled: Bool, chosen: ScreenEngine) -> ScreenEngine? {
         switch (isAppleEnabled, isClaudeEnabled) {
         case (false, true): .claude
         case (true, false): .apple
-        default: chosen
+        case (true, true): chosen
+        case (false, false): nil
         }
     }
+
+    /// Apple and Claude are both on in the menu: the toolbar switches
+    /// between them. Otherwise it shows only the one that's on.
+    var canChooseEngine: Bool { settings.isAppleEnabled && settings.isClaudeEnabled }
 
     /// The text found in the area, read once: changing the language only
     /// translates it again.
@@ -377,17 +422,25 @@ final class ScreenTranslationModel {
     private var request = 0
 
     var target: TargetLanguage { settings.targetLanguage }
-    /// The engine for this area. It starts with the one the panel uses when
-    /// only one of Apple and Claude is on, otherwise the last one chosen here.
-    private(set) var engine: ScreenEngine
+    /// The engine for this area: the one the menu leaves on, or the last one
+    /// chosen here when both are on. Follows the menu while the area is open:
+    /// the toolbar translates again when it changes (`engineChanged`).
+    var engine: ScreenEngine? {
+        Self.engine(
+            isAppleEnabled: settings.isAppleEnabled, isClaudeEnabled: settings.isClaudeEnabled, chosen: settings.screenEngine
+        )
+    }
     private var claudeTask: Task<Void, Never>?
 
     /// Translates again with the other engine, which becomes the choice for
     /// the next areas.
     func setEngine(_ engine: ScreenEngine) {
-        guard engine != self.engine else { return }
-        self.engine = engine
+        guard canChooseEngine else { return }
         settings.screenEngine = engine
+    }
+
+    /// From the toolbar or the menu (an engine turned on or off).
+    func engineChanged() {
         translate(into: target, isFirst: false)
     }
 
@@ -433,7 +486,10 @@ final class ScreenTranslationModel {
             status = .message(String(localized: "This text is already in \(LanguageDetection.name(of: source))."))
             return
         }
-        let engine = engine
+        guard let engine else {
+            status = .message(String(localized: "Both engines are turned off. Turn one on in the Emebal menu."))
+            return
+        }
         status = engine == .claude ? .claudeTranslating : .translating
         let image = image, scale = scale, textBlocks = textBlocks
         Task {
@@ -650,14 +706,16 @@ private struct ScreenToolbarView: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Picker("Translation", selection: Binding(get: { model.engine }, set: { model.setEngine($0) })) {
-                Text("Apple").tag(ScreenEngine.apple)
-                Text(verbatim: "Claude").tag(ScreenEngine.claude)
+            if model.canChooseEngine, let engine = model.engine {
+                Picker("Translation", selection: Binding(get: { engine }, set: { model.setEngine($0) })) {
+                    Text("Apple").tag(ScreenEngine.apple)
+                    Text(verbatim: "Claude").tag(ScreenEngine.claude)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .help("Apple translates on your Mac in about a second. Claude is more natural and takes a few seconds, through your Claude Code.")
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            .help("Apple translates on your Mac in about a second. Claude is more natural and takes a few seconds, through your Claude Code.")
 
             TargetLanguageMenu(target: model.target, onSelect: model.setTarget)
 
@@ -673,7 +731,7 @@ private struct ScreenToolbarView: View {
                     .frame(width: 16, height: 16)
             }
             .buttonStyle(.borderless)
-            .help("Close (Esc)")
+            .help("Close this translation and select another area. Esc to finish.")
         }
         .controlSize(.small)
         .padding(.horizontal, 10)
@@ -682,6 +740,7 @@ private struct ScreenToolbarView: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
         .fixedSize()
         .onGeometryChange(for: CGSize.self, of: \.size) { onResize($0) }
+        .onChange(of: model.engine) { model.engineChanged() }
     }
 
     @ViewBuilder
@@ -696,12 +755,18 @@ private struct ScreenToolbarView: View {
         case .done:
             EmptyView()
         case .message(let message):
+            // Whole, on more lines when it's long: the bar has no room to
+            // grow wider than the area.
             Text(message)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .frame(maxWidth: 260, alignment: .leading)
-                .help(message)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: Self.messageWidth(message), alignment: .leading)
         }
+    }
+
+    private static func messageWidth(_ message: String) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        return min(ceil((message as NSString).size(withAttributes: [.font: font]).width) + 2, 260)
     }
 
     private func progress(_ text: String) -> some View {
