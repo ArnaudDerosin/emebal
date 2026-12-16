@@ -61,7 +61,7 @@ small panel, right where you're working.
   </tr>
   <tr>
     <td colspan="2" valign="top">
-      <img src=".github/assets/screen-area.gif" alt="Translate Screen Area on a Japanese GitHub page: choosing it in the menu, selecting the top of the page, then Apple's English drawn over the text, Claude's, and the original again" /><br />
+      <img src=".github/assets/screen-area.gif" alt="Translate Screen Area: choosing it in the menu, selecting part of the screen, then Apple's translation drawn over the text in place, Claude's, and the original again" /><br />
       <b>Translate any part of the screen</b><br />
       Choose Translate Screen Area… in the menu and drag over any text, even text you can't select. The translation is drawn in place, over the original, keeping the layout. Switch between Apple and Claude, or show the original, from the bar under it.
     </td>
