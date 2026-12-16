@@ -349,30 +349,6 @@ struct PixelSampler: Sendable {
         return RGB(red: median(samples.map(\.red)), green: median(samples.map(\.green)), blue: median(samples.map(\.blue)))
     }
 
-    /// The color behind the text: the most common color inside its
-    /// rectangle and just around it. Text on a button keeps the button's
-    /// color even when the button has little padding, where a ring outside
-    /// the text would fall on the page around the button.
-    func fill(behind rect: CGRect) -> RGB {
-        var counts: [Int: (count: Int, sum: RGB)] = [:]
-        let area = rect.insetBy(dx: -1, dy: -1)
-        let step = max(1, Int((area.width * area.height / 4000).squareRoot()))
-        for y in stride(from: Int(area.minY), through: Int(area.maxY), by: step) {
-            for x in stride(from: Int(area.minX), through: Int(area.maxX), by: step) {
-                let color = pixel(x, y)
-                // Colors within about 3% of each other count as one.
-                let key = Int(color.red * 31) << 10 | Int(color.green * 31) << 5 | Int(color.blue * 31)
-                let entry = counts[key] ?? (0, RGB(red: 0, green: 0, blue: 0))
-                counts[key] = (entry.count + 1, RGB(
-                    red: entry.sum.red + color.red, green: entry.sum.green + color.green, blue: entry.sum.blue + color.blue
-                ))
-            }
-        }
-        guard let common = counts.values.max(by: { $0.count < $1.count }) else { return background(around: rect) }
-        let count = Double(common.count)
-        return RGB(red: common.sum.red / count, green: common.sum.green / count, blue: common.sum.blue / count)
-    }
-
     /// For each column of `rect`, whether it has any ink: a pixel clearly
     /// different from the background.
     func inkColumns(in rect: CGRect, background: RGB) -> [Bool] {

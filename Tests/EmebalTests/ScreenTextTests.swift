@@ -135,21 +135,3 @@ struct ScreenToolbarTests {
         #expect(frame.maxX <= 1000 - 8)
     }
 }
-
-struct ScreenColorTests {
-    @Test func coversTextOnADarkButtonWithTheButtonsColor() {
-        // A black page, a gray button with 2 points of padding, white text.
-        let context = CGContext(data: nil, width: 120, height: 40, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-        context.setFillColor(gray: 0.05, alpha: 1)
-        context.fill(CGRect(x: 0, y: 0, width: 120, height: 40))
-        context.setFillColor(gray: 0.3, alpha: 1)
-        context.fill(CGRect(x: 18, y: 8, width: 84, height: 24))
-        context.setFillColor(gray: 1, alpha: 1)
-        for x in stride(from: 22, to: 98, by: 8) { context.fill(CGRect(x: x, y: 12, width: 3, height: 16)) }
-        let sampler = PixelSampler(context.makeImage()!)!
-        let text = CGRect(x: 20, y: 10, width: 80, height: 20)
-        #expect(abs(sampler.fill(behind: text).red - 0.3) < 0.03)
-        // The ring outside the text falls on the page.
-        #expect(sampler.background(around: text).red < 0.1)
-    }
-}
