@@ -237,6 +237,9 @@ struct ScreenBlock: Identifiable {
     /// down to the next text, as translations are often longer.
     let room: CGRect
     let lineHeight: CGFloat
+    /// A one-line original keeps a one-line translation, shrunk to fit:
+    /// wrapping it would spill over the next row.
+    let isOneLine: Bool
     let background: Color
     let foreground: Color
     var translation: String?
@@ -339,6 +342,7 @@ final class ScreenTranslationModel {
                 rect: rect.scaled(by: 1 / scale),
                 room: room.scaled(by: 1 / scale),
                 lineHeight: block.lineHeight / scale,
+                isOneLine: block.lines.count == 1,
                 background: background.color,
                 foreground: foreground.color
             )
@@ -372,94 +376,8 @@ private extension CGRect {
     }
 }
 
-// MARK: Colors
-
-struct RGB: Sendable {
-    var red: Double
-    var green: Double
-    var blue: Double
-
+extension RGB {
     var color: Color { Color(red: red, green: green, blue: blue) }
-
-    func distance(to other: RGB) -> Double {
-        let r = red - other.red, g = green - other.green, b = blue - other.blue
-        return (r * r + g * g + b * b).squareRoot()
-    }
-}
-
-/// Reads the colors around and inside the text, to cover the original with
-/// its own background and draw the translation in its own color.
-struct PixelSampler: Sendable {
-    private let pixels: [UInt8]
-    private let width: Int
-    private let height: Int
-
-    init?(_ image: CGImage) {
-        let width = image.width
-        let height = image.height
-        self.width = width
-        self.height = height
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(
-                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ) else { return false }
-            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-            return true
-        }
-        guard drawn else { return nil }
-        self.pixels = pixels
-    }
-
-    /// `x` and `y` from the top left. The bitmap context's rows start at the top.
-    private func pixel(_ x: Int, _ y: Int) -> RGB {
-        let x = min(max(x, 0), width - 1), y = min(max(y, 0), height - 1)
-        let offset = (y * width + x) * 4
-        return RGB(red: Double(pixels[offset]) / 255, green: Double(pixels[offset + 1]) / 255, blue: Double(pixels[offset + 2]) / 255)
-    }
-
-    /// The most common color just outside the text: the median of each channel.
-    func background(around rect: CGRect) -> RGB {
-        let outer = rect.insetBy(dx: -3, dy: -3)
-        var samples: [RGB] = []
-        let step = max(1, Int(outer.width / 40))
-        for x in stride(from: Int(outer.minX), through: Int(outer.maxX), by: step) {
-            samples.append(pixel(x, Int(outer.minY)))
-            samples.append(pixel(x, Int(outer.maxY)))
-        }
-        for y in stride(from: Int(outer.minY), through: Int(outer.maxY), by: max(1, Int(outer.height / 10))) {
-            samples.append(pixel(Int(outer.minX), y))
-            samples.append(pixel(Int(outer.maxX), y))
-        }
-        func median(_ values: [Double]) -> Double { values.sorted()[values.count / 2] }
-        return RGB(red: median(samples.map(\.red)), green: median(samples.map(\.green)), blue: median(samples.map(\.blue)))
-    }
-
-    /// The text's color: the pixels inside that differ most from the background.
-    func foreground(in rect: CGRect, background: RGB) -> RGB {
-        var samples: [RGB] = []
-        let step = max(1, Int(min(rect.width, rect.height) / 30))
-        for y in stride(from: Int(rect.minY), to: Int(rect.maxY), by: step) {
-            for x in stride(from: Int(rect.minX), to: Int(rect.maxX), by: step) {
-                samples.append(pixel(x, y))
-            }
-        }
-        let sorted = samples.sorted { $0.distance(to: background) > $1.distance(to: background) }
-        let top = sorted.prefix(max(1, sorted.count / 20))
-        guard !top.isEmpty, top[top.startIndex].distance(to: background) > 0.2 else {
-            // No clear text color: pick black or white, whichever reads.
-            let light = background.red * 0.3 + background.green * 0.59 + background.blue * 0.11 > 0.5
-            return light ? RGB(red: 0, green: 0, blue: 0) : RGB(red: 1, green: 1, blue: 1)
-        }
-        let count = Double(top.count)
-        return RGB(
-            red: top.map(\.red).reduce(0, +) / count,
-            green: top.map(\.green).reduce(0, +) / count,
-            blue: top.map(\.blue).reduce(0, +) / count
-        )
-    }
 }
 
 // MARK: View
@@ -527,10 +445,17 @@ private struct ScreenTranslationView: View {
             Text(translation)
                 .font(.system(size: max(9, block.lineHeight * 0.72)))
                 .foregroundStyle(block.foreground)
-                .minimumScaleFactor(0.5)
+                .lineLimit(block.isOneLine ? 1 : nil)
+                .truncationMode(.tail)
+                .minimumScaleFactor(block.isOneLine ? 0.6 : 0.5)
                 .background(block.background)
-                .frame(width: block.room.width, height: block.room.height, alignment: .topLeading)
-                .offset(x: block.room.minX, y: block.room.minY)
+                .help(translation)
+                .frame(
+                    width: block.room.width,
+                    height: block.isOneLine ? block.rect.height : block.room.height,
+                    alignment: block.isOneLine ? .leading : .topLeading
+                )
+                .offset(x: block.room.minX, y: block.isOneLine ? block.rect.minY : block.room.minY)
         }
     }
 

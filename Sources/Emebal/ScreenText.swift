@@ -60,6 +60,7 @@ enum ScreenText {
     }
 
     private static func recognize(_ image: CGImage, languages: [String]?) throws -> [TextLine] {
+        let sampler = PixelSampler(image)
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
@@ -71,20 +72,85 @@ enum ScreenText {
         try VNImageRequestHandler(cgImage: image).perform([request])
         let width = CGFloat(image.width)
         let height = CGFloat(image.height)
-        return (request.results ?? []).compactMap { observation in
-            guard let text = observation.topCandidates(1).first?.string,
-                  !text.trimmingCharacters(in: .whitespaces).isEmpty
-            else { return nil }
+        func pixels(_ box: CGRect) -> CGRect {
             // Vision's rectangles are normalized, with the origin at the bottom left.
-            let box = observation.boundingBox
-            let rect = CGRect(
-                x: box.minX * width,
-                y: (1 - box.maxY) * height,
-                width: box.width * width,
-                height: box.height * height
-            )
-            return TextLine(text: text, rect: rect)
+            CGRect(x: box.minX * width, y: (1 - box.maxY) * height, width: box.width * width, height: box.height * height)
         }
+        return (request.results ?? []).flatMap { observation -> [TextLine] in
+            guard let candidate = observation.topCandidates(1).first,
+                  !candidate.string.trimmingCharacters(in: .whitespaces).isEmpty
+            else { return [] }
+            let text = candidate.string
+            let lineRect = pixels(observation.boundingBox)
+            guard let sampler else { return [TextLine(text: text, rect: lineRect)] }
+            let gaps = ScreenText.gaps(in: lineRect, sampler: sampler)
+            guard !gaps.isEmpty else { return [TextLine(text: text, rect: lineRect)] }
+            // Each character goes to the part between two gaps that its
+            // center falls in; a segment can span several parts.
+            var segments: [(range: Range<String.Index>, firstPart: Int, lastPart: Int)] = []
+            for index in text.indices where !text[index].isWhitespace {
+                let range = index..<text.index(after: index)
+                guard let box = try? candidate.boundingBox(for: range)?.boundingBox else { continue }
+                let part = gaps.filter { $0 < pixels(box).midX }.count
+                guard let current = segments.last else {
+                    segments.append((range, part, part))
+                    continue
+                }
+                // Full-width punctuation has blank space inside its glyph
+                // (。 and 」 on the right, 「 on the left): that's not a gap.
+                let previous = text[current.range].last
+                let isPunctuationSpace = previous.map(closingPunctuation.contains) == true
+                    || openingPunctuation.contains(text[index])
+                if part == current.lastPart || isPunctuationSpace {
+                    segments[segments.count - 1].range = current.range.lowerBound..<range.upperBound
+                    segments[segments.count - 1].lastPart = max(current.lastPart, part)
+                } else {
+                    segments.append((range, part, part))
+                }
+            }
+            guard segments.count > 1 else { return [TextLine(text: text, rect: lineRect)] }
+            // Each segment's rectangle: between the gaps around its parts,
+            // trimmed to the ink.
+            let bounds = [lineRect.minX] + gaps + [lineRect.maxX]
+            return segments.map { segment in
+                let ink = ScreenText.inkBounds(from: bounds[segment.firstPart], to: bounds[segment.lastPart + 1], in: lineRect, sampler: sampler)
+                return TextLine(text: String(text[segment.range]), rect: ink)
+            }
+        }
+    }
+
+    private static let closingPunctuation: Set<Swift.Character> = ["。", "、", "，", "．", "」", "』", "）", "】", "〕", "！", "？", "・"]
+    private static let openingPunctuation: Set<Swift.Character> = ["「", "『", "（", "【", "〔", "・"]
+
+    /// Where a line has a wide empty gap (at least 45% of its height), as the
+    /// x of each gap's middle: Vision reads a row as one line even across
+    /// columns, or with an icon and a count after a title ("◎ Title  💬 2").
+    /// Spaces between words are about 30% of the height.
+    static func gaps(in rect: CGRect, sampler: PixelSampler) -> [CGFloat] {
+        let background = sampler.background(around: rect)
+        let ink = sampler.inkColumns(in: rect, background: background)
+        guard let first = ink.firstIndex(of: true), let last = ink.lastIndex(of: true) else { return [] }
+        var gaps: [CGFloat] = []
+        var start: Int?
+        for x in first...last {
+            if !ink[x] {
+                if start == nil { start = x }
+            } else if let gapStart = start {
+                if CGFloat(x - gapStart) >= rect.height * 0.45 {
+                    gaps.append(rect.minX + CGFloat(gapStart + x) / 2)
+                }
+                start = nil
+            }
+        }
+        return gaps
+    }
+
+    /// The part of the line between two x positions that has ink.
+    static func inkBounds(from minX: CGFloat, to maxX: CGFloat, in line: CGRect, sampler: PixelSampler) -> CGRect {
+        let part = CGRect(x: minX, y: line.minY, width: maxX - minX, height: line.height)
+        let ink = sampler.inkColumns(in: part, background: sampler.background(around: line))
+        guard let first = ink.firstIndex(of: true), let last = ink.lastIndex(of: true) else { return part }
+        return CGRect(x: minX + CGFloat(first), y: line.minY, width: CGFloat(last - first + 1), height: line.height)
     }
 
     /// Groups lines that continue each other: the next line starts at about
@@ -134,9 +200,107 @@ enum ScreenText {
         }
     }
 
-    /// Whether a block is worth translating: it has letters (not only "#",
-    /// numbers or symbols).
+    /// Whether a block is worth translating: at least 2 letters. "#", numbers,
+    /// and an icon read as one character followed by a count are left alone.
     static func hasWords(_ text: String) -> Bool {
-        text.unicodeScalars.contains { CharacterSet.letters.contains($0) }
+        text.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count >= 2
     }
 }
+
+// MARK: Pixels
+
+struct RGB: Sendable {
+    var red: Double
+    var green: Double
+    var blue: Double
+
+    func distance(to other: RGB) -> Double {
+        let r = red - other.red, g = green - other.green, b = blue - other.blue
+        return (r * r + g * g + b * b).squareRoot()
+    }
+}
+
+/// Reads the colors around and inside the text, to cover the original with
+/// its own background and draw the translation in its own color.
+struct PixelSampler: Sendable {
+    private let pixels: [UInt8]
+    private let width: Int
+    private let height: Int
+
+    init?(_ image: CGImage) {
+        let width = image.width
+        let height = image.height
+        self.width = width
+        self.height = height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        self.pixels = pixels
+    }
+
+    /// `x` and `y` from the top left. The bitmap context's rows start at the top.
+    private func pixel(_ x: Int, _ y: Int) -> RGB {
+        let x = min(max(x, 0), width - 1), y = min(max(y, 0), height - 1)
+        let offset = (y * width + x) * 4
+        return RGB(red: Double(pixels[offset]) / 255, green: Double(pixels[offset + 1]) / 255, blue: Double(pixels[offset + 2]) / 255)
+    }
+
+    /// The most common color just outside the text: the median of each channel.
+    func background(around rect: CGRect) -> RGB {
+        let outer = rect.insetBy(dx: -3, dy: -3)
+        var samples: [RGB] = []
+        let step = max(1, Int(outer.width / 40))
+        for x in stride(from: Int(outer.minX), through: Int(outer.maxX), by: step) {
+            samples.append(pixel(x, Int(outer.minY)))
+            samples.append(pixel(x, Int(outer.maxY)))
+        }
+        for y in stride(from: Int(outer.minY), through: Int(outer.maxY), by: max(1, Int(outer.height / 10))) {
+            samples.append(pixel(Int(outer.minX), y))
+            samples.append(pixel(Int(outer.maxX), y))
+        }
+        func median(_ values: [Double]) -> Double { values.sorted()[values.count / 2] }
+        return RGB(red: median(samples.map(\.red)), green: median(samples.map(\.green)), blue: median(samples.map(\.blue)))
+    }
+
+    /// For each column of `rect`, whether it has any ink: a pixel clearly
+    /// different from the background.
+    func inkColumns(in rect: CGRect, background: RGB) -> [Bool] {
+        let minY = Int(rect.minY), maxY = Int(rect.maxY)
+        return (Int(rect.minX)..<Int(rect.maxX)).map { x in
+            (minY..<maxY).contains { y in pixel(x, y).distance(to: background) > 0.25 }
+        }
+    }
+
+    /// The text's color: the pixels inside that differ most from the background.
+    func foreground(in rect: CGRect, background: RGB) -> RGB {
+        var samples: [RGB] = []
+        let step = max(1, Int(min(rect.width, rect.height) / 30))
+        for y in stride(from: Int(rect.minY), to: Int(rect.maxY), by: step) {
+            for x in stride(from: Int(rect.minX), to: Int(rect.maxX), by: step) {
+                samples.append(pixel(x, y))
+            }
+        }
+        let sorted = samples.sorted { $0.distance(to: background) > $1.distance(to: background) }
+        let top = sorted.prefix(max(1, sorted.count / 20))
+        guard !top.isEmpty, top[top.startIndex].distance(to: background) > 0.2 else {
+            // No clear text color: pick black or white, whichever reads.
+            let light = background.red * 0.3 + background.green * 0.59 + background.blue * 0.11 > 0.5
+            return light ? RGB(red: 0, green: 0, blue: 0) : RGB(red: 1, green: 1, blue: 1)
+        }
+        let count = Double(top.count)
+        return RGB(
+            red: top.map(\.red).reduce(0, +) / count,
+            green: top.map(\.green).reduce(0, +) / count,
+            blue: top.map(\.blue).reduce(0, +) / count
+        )
+    }
+}
+

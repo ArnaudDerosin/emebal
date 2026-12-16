@@ -52,3 +52,23 @@ struct ScreenTextTests {
         #expect(abs(room.maxY - 1157.5) < 0.001)
     }
 }
+
+struct ScreenTextGapTests {
+    /// A dark row with white "ink" blocks at the given x ranges.
+    private func row(_ inks: [Range<Int>], width: Int = 200, height: Int = 20) -> PixelSampler {
+        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(gray: 0.1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.setFillColor(gray: 1, alpha: 1)
+        for ink in inks { context.fill(CGRect(x: ink.lowerBound, y: 4, width: ink.count, height: 12)) }
+        return PixelSampler(context.makeImage()!)!
+    }
+
+    @Test func findsWideGapsButNotSpacesBetweenWords() {
+        // A 20-point line: a 12-point gap (an icon after a title) splits,
+        // a 5-point space between words doesn't.
+        let sampler = row([10..<60, 65..<100, 112..<150])
+        let gaps = ScreenText.gaps(in: CGRect(x: 0, y: 0, width: 200, height: 20), sampler: sampler)
+        #expect(gaps == [106])
+    }
+}
