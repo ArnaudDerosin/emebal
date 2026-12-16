@@ -55,7 +55,7 @@ Emebalは、Macのメニューバーで動く、軽くて速い翻訳アプリ�
   </tr>
   <tr>
     <td colspan="2" valign="top">
-      <img src=".github/assets/screen-area.gif" alt="日本語のGitHubページで「画面の一部を翻訳」。メニューから選び、ページ上部を囲むと、Appleの英訳、Claudeの英訳が元のテキストの上に表示され、原文にも戻せる" /><br />
+      <img src=".github/assets/screen-area.gif" alt="「画面の一部を翻訳」。メニューから選び、画面の一部を囲むと、Appleの訳、Claudeの訳が元のテキストの上に表示され、原文にも戻せる" /><br />
       <b>画面のどこでも翻訳</b><br />
       メニューの「画面の一部を翻訳…」を選び、テキストをドラッグで囲むだけ。選択できないテキストでも、翻訳がレイアウトを保ったまま元の位置に表示されます。下のバーでAppleとClaudeを切り替えたり、原文を表示したりできます。
     </td>
