@@ -8,15 +8,17 @@ import Translation
 /// translation app. The text is read and translated on the Mac.
 @MainActor
 final class ScreenTranslator {
-    private var selectionWindow: NSWindow?
+    /// One per screen: the area can be selected on any of them.
+    private var selectionWindows: [NSWindow] = []
     private var overlay: NSPanel?
 
     func start() {
         close()
         let mouse = NSEvent.mouseLocation
-        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main,
-              let displayID = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
-        else { return }
+        let screens = NSScreen.screens.compactMap { screen -> (NSScreen, CGDirectDisplayID)? in
+            guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else { return nil }
+            return (screen, id)
+        }
         // Try first: macOS's permission check keeps saying no until Emebal
         // restarts, even after the user allowed it, while the capture itself
         // may already work. When it fails, macOS shows its own prompt (the
@@ -24,8 +26,17 @@ final class ScreenTranslator {
         // which would cover macOS's.
         Task {
             do {
-                let image = try await Self.capture(displayID: displayID)
-                showSelection(image, on: screen)
+                var captures: [(NSScreen, CGImage)] = []
+                for (screen, id) in screens {
+                    captures.append((screen, try await Self.capture(displayID: id)))
+                }
+                // The screen with the pointer opens last, so it takes the
+                // keyboard (Esc).
+                let isUnderPointer = { (screen: NSScreen) in NSMouseInRect(mouse, screen.frame, false) }
+                let ordered = captures.filter { !isUnderPointer($0.0) } + captures.filter { isUnderPointer($0.0) }
+                for (screen, image) in ordered {
+                    showSelection(image, on: screen)
+                }
             } catch {
                 NSLog("Emebal: screen capture failed: %@", String(describing: error))
                 if !CGRequestScreenCaptureAccess() {
@@ -75,15 +86,14 @@ final class ScreenTranslator {
         window.setFrame(screen.frame, display: true)
         NSApplication.shared.activate()
         window.makeKeyAndOrderFront(nil)
-        selectionWindow = window
+        selectionWindows.append(window)
     }
 
     // MARK: Showing the translation
 
     /// `rect` is in points, from the screen's top left.
     private func translate(_ rect: CGRect, of image: CGImage, scale: CGFloat, on screen: NSScreen) {
-        selectionWindow?.orderOut(nil)
-        selectionWindow = nil
+        closeSelection()
         let pixels = CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale).integral
         guard let crop = image.cropping(to: pixels) else { return }
 
@@ -115,9 +125,13 @@ final class ScreenTranslator {
         model.start()
     }
 
+    private func closeSelection() {
+        for window in selectionWindows { window.orderOut(nil) }
+        selectionWindows = []
+    }
+
     func close() {
-        selectionWindow?.orderOut(nil)
-        selectionWindow = nil
+        closeSelection()
         overlay?.orderOut(nil)
         overlay = nil
     }
