@@ -92,7 +92,7 @@ small panel, right where you're working.
 - **Natural.** Claude's translation follows: fluent, in the original tone, with
   code, file paths and URLs left untouched.
 - **Fast.** Claude's translation appears as it's written, with the first words
-  in about 1.5 s. Turn on **Keep Claude Ready** and they appear in about 0.9 s
+  in about 1.5 s. Turn on **Keep Claude Ready** and they appear in about 0.7 s
   (it keeps Claude Code started, using about 270 MB of memory).
 - **Compose.** Choose **Compose…** in the menu, type rough notes, a list of
   ideas or a quick draft, and press **Compose** (⌘↩): Claude writes the
@@ -128,7 +128,7 @@ small panel, right where you're working.
 
 | | Apple Translation | Claude |
 |---|---|---|
-| Speed | Instant | First words in about 1.5 s (0.9 s with Keep Claude Ready) |
+| Speed | Instant | First words in about 1.5 s (0.7 s with Keep Claude Ready) |
 | Runs | On your Mac, offline | Through your own Claude Code |
 | Cost | Free | Counts toward your own Claude account |
 | Style | More literal | Natural, keeps the tone, leaves code untouched |
