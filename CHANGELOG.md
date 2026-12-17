@@ -6,6 +6,10 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Translate Screen Area keeps lists as lists: each bullet or numbered item is translated on its own and keeps its bullet or number, instead of running into the next item.
+
 ## [1.0.0] - 2026-12-16
 
 Emebal 1.0: translate anything on your screen, even text you can't select.

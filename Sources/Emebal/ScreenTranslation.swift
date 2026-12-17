@@ -358,6 +358,8 @@ private struct SelectionView: View {
 struct ScreenBlock: Identifiable {
     let id: Int
     let text: String
+    /// A list item's bullet or number, shown before the translation.
+    var marker: String? = nil
     /// Where the original text is, in points from the area's top left.
     let rect: CGRect
     /// Where the translation may go: the original's place, extended right and
@@ -595,6 +597,7 @@ final class ScreenTranslationModel {
             return ScreenBlock(
                 id: index,
                 text: block.text,
+                marker: block.marker.map(ScreenText.shownMarker),
                 rect: rect.scaled(by: 1 / scale),
                 room: room.scaled(by: 1 / scale),
                 lineHeight: block.lineHeight / scale,
@@ -679,7 +682,7 @@ private struct ScreenTranslationView: View {
                 .fill(block.background)
                 .frame(width: block.rect.width + 4, height: block.rect.height + 4)
                 .offset(x: block.rect.minX - 2, y: block.rect.minY - 2)
-            Text(translation)
+            Text(block.marker.map { "\($0) \(translation)" } ?? translation)
                 .font(.system(size: max(9, block.lineHeight * 0.72)))
                 .foregroundStyle(block.foreground)
                 .lineLimit(block.isOneLine ? 1 : nil)
