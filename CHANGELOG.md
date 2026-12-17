@@ -6,6 +6,8 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-17
+
 Emebal is now notarized by Apple: macOS opens it without a security warning, and updates keep its permissions.
 
 ### ⚠️ Updating from 1.0.0 or earlier: allow Emebal again
@@ -282,7 +284,8 @@ The first release of Emebal: select text anywhere, hold ⌘ and press C twice
 - `./scripts/build-app.sh --install` builds Emebal and installs it in
   Applications.
 
-[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.0.1
 [1.0.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.0.0
 [0.9.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.9.0
 [0.8.1]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.8.1
