@@ -32,6 +32,35 @@ struct ScreenTextTests {
         #expect(blocks.count == 2)
     }
 
+    @Test func keepsListItemsApart() {
+        let blocks = ScreenText.blocks(from: [
+            line("・デモの家の場面で、カーテンも動かす", x: 56, y: 135, height: 36),
+            line("・ REAL_ACTIONS", x: 56, y: 196, height: 31),
+            line("Continued on a second line", x: 90, y: 230, height: 31),
+        ])
+        #expect(blocks.map(\.text) == ["デモの家の場面で、カーテンも動かす", "REAL_ACTIONS Continued on a second line"])
+        #expect(blocks.map(\.marker) == ["・", "・"])
+    }
+
+    @Test func findsListMarkers() {
+        func marker(_ text: String) -> String? { ScreenText.listMarker(in: text)?.marker }
+        #expect(marker("• Item") == "•")
+        #expect(marker("・項目") == "・")
+        #expect(marker("- Item") == "-")
+        #expect(marker("1. First") == "1.")
+        #expect(marker("(2) Second") == "(2)")
+        #expect(marker("③ 三つ目") == "③")
+        #expect(marker("-5 degrees") == nil)
+        #expect(marker("2024. A year") == nil)
+        #expect(marker("1.5 kg") == nil)
+        #expect(marker("Item") == nil)
+        #expect(marker("・") == nil)
+        #expect(ScreenText.shownMarker("・") == "•")
+        #expect(ScreenText.shownMarker("-") == "•")
+        #expect(ScreenText.shownMarker("1.") == "1.")
+        #expect(ScreenText.shownMarker("③") == "③")
+    }
+
     @Test func joinsWithOrWithoutASpace() {
         #expect(ScreenText.join("Nature Lock を", "解錠") == "Nature Lock を解錠")
         #expect(ScreenText.join("Alexa / Google", "HomeLink") == "Alexa / Google HomeLink")

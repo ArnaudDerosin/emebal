@@ -14,8 +14,18 @@ struct TextLine: Equatable, Sendable {
 struct TextBlock: Equatable, Sendable {
     var lines: [TextLine]
 
+    /// The bullet or number of a list item ("・", "1."), kept out of the
+    /// translation and shown before it.
+    var marker: String? {
+        lines.first.flatMap { ScreenText.listMarker(in: $0.text) }?.marker
+    }
+
+    /// The text to translate, without the list marker.
     var text: String {
-        lines.dropFirst().reduce(lines.first?.text ?? "") { joined, line in
+        let first = lines.first.map { line in
+            ScreenText.listMarker(in: line.text).map { String(line.text[$0.end...]) } ?? line.text
+        } ?? ""
+        return lines.dropFirst().reduce(first) { joined, line in
             ScreenText.join(joined, line.text)
         }
     }
@@ -379,16 +389,22 @@ enum ScreenText {
     /// Groups lines that continue each other: the next line starts at about
     /// the same left edge, right under the previous one, at the same size.
     /// Lines in other columns, or after a bigger gap, start a new block.
+    /// A list item ("・ …", "1. …") always starts a block, and its next
+    /// lines may start further right, under its text.
     static func blocks(from lines: [TextLine]) -> [TextBlock] {
         let sorted = lines.sorted { ($0.rect.minY, $0.rect.minX) < ($1.rect.minY, $1.rect.minX) }
         var blocks: [TextBlock] = []
         for line in sorted {
             let height = line.rect.height
-            let candidates = blocks.indices.filter { index in
+            let candidates = listMarker(in: line.text) != nil ? [] : blocks.indices.filter { index in
                 guard let previous = blocks[index].lines.last else { return false }
                 let gap = line.rect.minY - previous.rect.maxY
                 let sameSize = abs(previous.rect.height - height) < 0.35 * max(previous.rect.height, height)
-                let aligned = abs(previous.rect.minX - line.rect.minX) < height
+                // After a bullet, the next line starts under the item's
+                // text, further right.
+                let indent = blocks[index].lines.count == 1 && blocks[index].marker != nil ? height * 1.5 : 0
+                let offset = line.rect.minX - previous.rect.minX
+                let aligned = offset > -height && offset < height + indent
                 return sameSize && aligned && gap > -0.3 * height && gap < 0.8 * height
             }
             let nearest = candidates.min { first, second in
@@ -402,6 +418,37 @@ enum ScreenText {
             }
         }
         return blocks
+    }
+
+    /// The bullet ("・", "•", "-") or number ("1.", "2)", "①") a list item
+    /// starts with, and where its text starts.
+    static func listMarker(in text: String) -> (marker: String, end: String.Index)? {
+        guard let first = text.first else { return nil }
+        let afterFirst = text.index(after: text.startIndex)
+        let isSpaceNext = afterFirst < text.endIndex && text[afterFirst].isWhitespace
+        let marker: String.Index? = if "・•●○◦▪■□◆◇▶►".contains(first) {
+            afterFirst
+        } else if "-*–".contains(first), isSpaceNext {
+            afterFirst
+        } else if ("\u{2460}"..."\u{2473}").contains(String(first)) {
+            afterFirst
+        } else if let match = text.prefixMatch(of: #/\(?[0-9]{1,2}[.)）]/#), text[match.range.upperBound...].first?.isWhitespace == true {
+            match.range.upperBound
+        } else {
+            nil
+        }
+        guard let marker else { return nil }
+        let start = text[marker...].firstIndex { !$0.isWhitespace } ?? text.endIndex
+        guard start < text.endIndex else { return nil }
+        return (String(text[..<marker]), start)
+    }
+
+    /// How a list marker is shown before the translation: numbers as they
+    /// are, every bullet ("・", "-", "■") as "•", which reads in any language.
+    static func shownMarker(_ marker: String) -> String {
+        guard let first = marker.first else { return marker }
+        let isNumber = first.isNumber || first == "(" || ("\u{2460}"..."\u{2473}").contains(String(first))
+        return isNumber ? marker : "•"
     }
 
     /// Joins two lines of one block: Japanese, Chinese and Korean wrap without
