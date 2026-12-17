@@ -114,7 +114,7 @@ struct UpdateView: View {
             .frame(height: 260)
             .background(.quinary, in: RoundedRectangle(cornerRadius: 12))
 
-            Text("To update, quit Emebal and replace it in Applications with the new one, then allow it again in Accessibility for ⌘C C.")
+            Text("To update, quit Emebal and replace it in Applications with the new one.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

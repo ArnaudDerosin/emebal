@@ -6,6 +6,12 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Emebal is now notarized by Apple: macOS opens it without a security warning,
+  and updates keep its permissions. Coming from 1.0.0 or earlier, allow Emebal
+  again one last time.
+
 ### Fixed
 
 - Translate Screen Area keeps lists as lists: each bullet or numbered item is translated on its own and keeps its bullet or number, instead of running into the next item.

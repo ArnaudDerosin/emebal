@@ -74,7 +74,7 @@
 /* AppSettings.swift */
 "Auto" = "Auto";
 
-/* TranslationView.swift */
+/* ScreenTranslation.swift, TranslationView.swift */
 "Both engines are turned off. Turn one on in the Emebal menu." = "Both engines are turned off. Turn one on in the Emebal menu.";
 
 /* StatsView.swift */
@@ -381,7 +381,7 @@
 "Time" = "Time";
 
 /* UpdateWindow.swift */
-"To update, quit Emebal and replace it in Applications with the new one, then allow it again in Accessibility for ⌘C C." = "To update, quit Emebal and replace it in Applications with the new one, then allow it again in Accessibility for ⌘C C.";
+"To update, quit Emebal and replace it in Applications with the new one." = "To update, quit Emebal and replace it in Applications with the new one.";
 
 /* StatsView.swift */
 "Today" = "Today";
