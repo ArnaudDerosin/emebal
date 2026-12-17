@@ -6,11 +6,11 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
-### Changed
+Emebal is now notarized by Apple: macOS opens it without a security warning, and updates keep its permissions.
 
-- Emebal is now notarized by Apple: macOS opens it without a security warning,
-  and updates keep its permissions. Coming from 1.0.0 or earlier, allow Emebal
-  again one last time.
+### ⚠️ Updating from 1.0.0 or earlier: allow Emebal again
+
+- **This version has a new signature, so ⌘C C won't work until you allow Emebal again, one last time.** After replacing the app, in **System Settings → Privacy & Security**, open **Accessibility**, remove Emebal with **−**, then add it again with **+**. Do the same in **Screen & System Audio Recording** if you use Translate Screen Area.
 
 ### Fixed
 
