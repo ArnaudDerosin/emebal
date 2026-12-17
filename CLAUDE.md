@@ -40,9 +40,12 @@ macOS menu-bar translator (SwiftUI, Swift 6, SwiftPM, macOS 15+). ⌘C C (hold
 
 - `swift test` must pass. `./scripts/build-app.sh --install` builds and moves
   the app to /Applications (the only copy, so macOS shows the right icon).
-- Each build has a new ad-hoc signature, which silently breaks the
-  Accessibility permission (the ⌘C C shortcut). To install for testing without several
-  prompts: quit Emebal, then
+- Releases and builds on a Mac with the Developer ID certificate are signed with
+  it, so permissions survive updates. `release.sh` also notarizes the app
+  (`scripts/notarize.sh`).
+- Without that certificate, each build has a new ad-hoc signature, which silently
+  breaks the Accessibility permission (the ⌘C C shortcut). To install for testing
+  without several prompts: quit Emebal, then
   `tccutil reset Accessibility io.github.arnaudderosin.emebal`, then install
   once.
 

@@ -207,9 +207,12 @@ menu.
 
 **Download:** get `Emebal-x.y.z.zip` from the
 [latest release](https://github.com/ArnaudDerosin/emebal/releases/latest),
-unzip it and move **Emebal** to Applications. Emebal isn't notarized by Apple
-yet, so the first time, macOS won't open it: go to
-**System Settings → Privacy & Security** and click **Open Anyway**.
+unzip it and move **Emebal** to Applications. Emebal is notarized by Apple, so
+macOS opens it without a security warning. Updates keep its permissions, except
+when coming from 1.0.0 or earlier: one last time, in
+**System Settings → Privacy & Security**, under **Accessibility** and
+**Screen & System Audio Recording**, remove Emebal with **−** and allow it
+again.
 
 **Updates:** once a day, Emebal asks GitHub whether a newer release is out
 and, if so, shows what's new, with **Download**, **Remind Me Later** and
@@ -231,8 +234,8 @@ automatically, turn on **Open at Login** in its menu.
 
 To update, pull the latest changes and run the same command again. Then, in
 **System Settings → Privacy & Security → Accessibility**, remove Emebal with
-**−** and allow it again: each build has a new signature, so macOS doesn't
-apply the old permission to it, even though the switch still shows on.
+**−** and allow it again: each build from source has a new signature, so macOS
+doesn't apply the old permission to it, even though the switch still shows on.
 
 To work on the code, open the folder in Xcode (`open Package.swift`) or run
 `swift build`. `./scripts/build-app.sh` without `--install` only builds
@@ -262,8 +265,9 @@ detect the ⌘C C shortcut. Without it, you can still use
 
 <br>
 
-macOS ties the Accessibility permission to the app's signature. Builds are
-signed ad hoc by default, which changes on every build. To fix it once:
+macOS ties the Accessibility permission to the app's signature. Builds from
+source are signed ad hoc by default, which changes on every build. To fix it
+once:
 
 ```sh
 tccutil reset Accessibility io.github.arnaudderosin.emebal
@@ -346,12 +350,20 @@ Changes worth telling users about go under `## [Unreleased]` in
 ```
 
 It checks that `main` is clean and up to date and that the tests pass, sets the
-version, dates the changelog, builds and zips the app, then, after you confirm,
-tags `v0.2.0` and publishes a
+version, dates the changelog, builds and signs the app, has Apple notarize it
+and zips it, then, after you confirm, tags `v0.2.0` and publishes a
 [GitHub Release](https://github.com/ArnaudDerosin/emebal/releases) with the
 changelog notes and the zip. Versions follow
 [Semantic Versioning](https://semver.org/): `0.2.0` for new features, `0.1.1`
 for fixes.
+
+Notarizing needs the Developer ID certificate in the Keychain, and a login to
+Apple's notary service with an
+[app-specific password](https://support.apple.com/102654), saved once:
+
+```sh
+xcrun notarytool store-credentials emebal --apple-id <Apple ID> --team-id GW39W7Y4AY
+```
 
 ### Translations
 

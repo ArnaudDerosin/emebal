@@ -39,15 +39,31 @@ else
   echo "warning: actool not found (install Xcode): building without the accent color" >&2
 fi
 
-# macOS ties the Accessibility permission to the app's signature. An ad-hoc
-# signature changes on every build, so the permission is lost after each
-# rebuild. Set EMEBAL_SIGN_IDENTITY to a stable code-signing identity (for
-# example a self-signed "Emebal Local Signing" certificate) to keep it.
-IDENTITY="${EMEBAL_SIGN_IDENTITY:--}"
-codesign --force --sign "$IDENTITY" "$APP"
+# macOS ties the Accessibility and Screen Recording permissions to the app's
+# signature. The releases' Developer ID, used when this Mac has it, keeps them
+# from one version to the next. Otherwise the app is signed ad hoc, which
+# changes on every build, so the permissions are lost after each rebuild. Set
+# EMEBAL_SIGN_IDENTITY to another code-signing identity (for example a
+# self-signed "Emebal Local Signing" certificate) to keep them, or to - to
+# sign ad hoc.
+DEVELOPER_ID="Developer ID Application: Arnaud Derosin (GW39W7Y4AY)"
+if [ -n "${EMEBAL_SIGN_IDENTITY:-}" ]; then
+  IDENTITY="$EMEBAL_SIGN_IDENTITY"
+elif [[ "$(security find-identity -v -p codesigning)" == *"\"$DEVELOPER_ID\""* ]]; then
+  IDENTITY="$DEVELOPER_ID"
+else
+  IDENTITY="-"
+fi
+
+case "$IDENTITY" in
+  # Apple only notarizes apps with the hardened runtime and a secure timestamp.
+  "Developer ID Application:"*)
+    codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP" ;;
+  *) codesign --force --sign "$IDENTITY" "$APP" ;;
+esac
 
 if [ "$IDENTITY" = "-" ]; then
-  echo "Built $APP (ad-hoc signed: re-allow Accessibility after each rebuild)"
+  echo "Built $APP (ad-hoc signed: re-allow its permissions after each rebuild)"
 else
   echo "Built $APP (signed with \"$IDENTITY\")"
 fi

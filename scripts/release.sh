@@ -7,7 +7,8 @@
 #    and CHANGELOG.md has notes under "## [Unreleased]".
 # 2. Sets the version in Info.plist and turns the Unreleased notes into a
 #    dated section for this version.
-# 3. Builds the app and zips it.
+# 3. Builds the app, signs it with the Developer ID, has Apple notarize it, and
+#    zips it.
 # 4. After you confirm: commits, tags vX.Y.Z, pushes, and creates the GitHub
 #    Release with the changelog notes and the zip attached.
 set -euo pipefail
@@ -21,6 +22,7 @@ if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 TAG="v$VERSION"
 REPO="ArnaudDerosin/emebal"
+DEVELOPER_ID="Developer ID Application: Arnaud Derosin (GW39W7Y4AY)"
 
 fail() { echo "error: $*" >&2; exit 1; }
 
@@ -28,6 +30,10 @@ fail() { echo "error: $*" >&2; exit 1; }
 
 command -v gh >/dev/null || fail "the GitHub CLI (gh) is needed: brew install gh"
 gh auth status >/dev/null 2>&1 || fail "run 'gh auth login' first"
+[[ "$(security find-identity -v -p codesigning)" == *"\"$DEVELOPER_ID\""* ]] \
+  || fail "the certificate \"$DEVELOPER_ID\" isn't in the Keychain"
+xcrun notarytool history --keychain-profile "${EMEBAL_NOTARY_PROFILE:-emebal}" >/dev/null 2>&1 \
+  || fail "can't sign in to Apple's notary service: see scripts/notarize.sh"
 [ "$(git branch --show-current)" = main ] || fail "releases are made from main"
 [ -z "$(git status --porcelain)" ] || fail "commit or stash your changes first"
 git fetch --quiet origin main --tags
@@ -49,7 +55,14 @@ swift test >/dev/null || fail "tests fail: run 'swift test' to see why"
 # --- Version and changelog --------------------------------------------------
 
 NOTES=$(mktemp)
-trap 'rm -f "$NOTES"' EXIT
+COMMITTED=false
+# Until the release is committed, stopping for any reason (a failed build, a
+# rejected notarization, answering no) puts the version and changelog back.
+cleanup() {
+  rm -f "$NOTES"
+  [ "$COMMITTED" = true ] || git checkout --quiet -- CHANGELOG.md Resources/Info.plist
+}
+trap cleanup EXIT
 
 python3 - "$VERSION" "$(date +%Y-%m-%d)" "$REPO" "$NOTES" <<'PYTHON'
 import re
@@ -80,12 +93,13 @@ open(notes_path, "w").write(notes + f"""
 ### Install
 
 Download **Emebal-{version}.zip** below, unzip it, and move **Emebal** to
-Applications. Emebal isn't notarized by Apple yet, so the first time macOS
-won't open it: go to **System Settings → Privacy & Security** and click
-**Open Anyway**. Then allow Emebal in **Accessibility** for the ⌘C C shortcut (hold ⌘ and press C twice).
+Applications. Then allow Emebal in **System Settings → Privacy & Security →
+Accessibility** for the ⌘C C shortcut (hold ⌘ and press C twice).
 
-Updating from an earlier version? Quit Emebal, replace it in Applications, then
-in **Accessibility** remove Emebal with **−** and allow it again.
+Updating? Quit Emebal and replace it in Applications. Coming from 1.0.0 or
+earlier, one last time: in **Accessibility** and **Screen & System Audio
+Recording**, remove Emebal with **−** and allow it again. Later updates keep
+the permissions.
 
 You can also build it from source: see the
 [README](https://github.com/{repo}#install).
@@ -97,7 +111,8 @@ PYTHON
 
 # --- Build ------------------------------------------------------------------
 
-./scripts/build-app.sh >/dev/null
+EMEBAL_SIGN_IDENTITY="$DEVELOPER_ID" ./scripts/build-app.sh >/dev/null
+./scripts/notarize.sh build/Emebal.app
 ZIP="build/Emebal-$VERSION.zip"
 rm -f "$ZIP"
 ditto -c -k --keepParent build/Emebal.app "$ZIP"
@@ -111,12 +126,12 @@ cat "$NOTES"
 echo "------------------------------------------------------------------------"
 read -r -p "Commit, tag $TAG, push and publish the release? [y/N] " answer
 if [ "$answer" != y ] && [ "$answer" != Y ]; then
-  git checkout -- CHANGELOG.md Resources/Info.plist
   echo "Cancelled: nothing was committed or published."
   exit 1
 fi
 
 git commit --quiet -m "chore: release $TAG" -- CHANGELOG.md Resources/Info.plist
+COMMITTED=true
 git tag -a "$TAG" -m "Emebal $VERSION"
 git push --quiet origin main "$TAG"
 gh release create "$TAG" "$ZIP" --repo "$REPO" --title "Emebal $VERSION" --notes-file "$NOTES"
