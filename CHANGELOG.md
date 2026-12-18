@@ -6,6 +6,8 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-18
+
 ### Added
 
 - Translate Screen Area keeps icons inside the text, such as Notion's page icon before a link, and shows them in the translation, where Claude puts the words they belong to.
@@ -299,7 +301,8 @@ The first release of Emebal: select text anywhere, hold ⌘ and press C twice
 - `./scripts/build-app.sh --install` builds Emebal and installs it in
   Applications.
 
-[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.1.0
 [1.0.1]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.0.1
 [1.0.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.0.0
 [0.9.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v0.9.0
