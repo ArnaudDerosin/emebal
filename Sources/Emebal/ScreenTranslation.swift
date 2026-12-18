@@ -5,13 +5,14 @@ import Translation
 
 /// Translate Screen Area: freezes the screen, lets the user select an area,
 /// then draws the translation over the text, in place, like a camera
-/// translation app. The frozen screen stays until Esc: closing a translation,
-/// or selecting another area, translates the next one.
+/// translation app. The screen is frozen only while selecting: around the
+/// translation it's live again (a meeting goes on), while the translation
+/// stays what was selected. Its ✕ freezes the screen again, as it is then,
+/// to select the next area; Esc closes everything.
 @MainActor
 final class ScreenTranslator {
     /// One per screen: the area can be selected on any of them.
     private var selectionWindows: [NSWindow] = []
-    private var selectionAreas: [SelectionArea] = []
     private var overlay: NSPanel?
     private var overlayModel: ScreenTranslationModel?
     private var toolbar: NSPanel?
@@ -91,7 +92,6 @@ final class ScreenTranslator {
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.onCancel = { [weak self] in self?.close() }
         let area = SelectionArea()
-        selectionAreas.append(area)
         window.contentView = SelectionHostingView(rootView: SelectionView(
             area: area,
             image: image,
@@ -109,9 +109,7 @@ final class ScreenTranslator {
 
     /// `rect` is in points, from the screen's top left.
     private func translate(_ rect: CGRect, of image: CGImage, scale: CGFloat, on screen: NSScreen) {
-        closeTranslation(clearingSelection: false)
-        // Only the new area stays clear, on whichever screen it is.
-        for area in selectionAreas where area.selection != rect { area.clear() }
+        closeTranslation()
         let pixels = CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale).integral
         guard let crop = image.cropping(to: pixels) else { return }
 
@@ -137,6 +135,8 @@ final class ScreenTranslator {
         panel.contentView = FirstMouseHostingView(rootView: ScreenTranslationView(model: model))
         panel.makeKeyAndOrderFront(nil)
         overlay = panel
+        // The rest of the screen is live again.
+        closeSelection()
 
         let toolbar = KeyPanel(
             contentRect: NSRect(x: 0, y: 0, width: 300, height: 36),
@@ -154,7 +154,7 @@ final class ScreenTranslator {
         toolbar.onCancel = { [weak self] in self?.close() }
         toolbar.contentView = FirstMouseHostingView(rootView: ScreenToolbarView(
             model: model,
-            onClose: { [weak self] in self?.closeTranslation(clearingSelection: true) },
+            onClose: { [weak self] in self?.start() },
             onResize: { [weak self, weak toolbar] size in
                 guard let self, let toolbar, let overlay = self.overlay else { return }
                 toolbar.setFrame(Self.toolbarFrame(size: size, next: overlay.frame, on: screen.visibleFrame), display: true)
@@ -181,34 +181,31 @@ final class ScreenTranslator {
         return NSRect(x: x, y: y, width: size.width, height: size.height)
     }
 
-    /// Under the menu bar, which stays live over the frozen screen: Emebal's
-    /// menu can turn Apple or Claude on while an area is translated.
+    /// Under the menu bar, which stays live over the frozen screen.
     private static let selectionLevel = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 2)
-    /// Above the frozen screen, which stays to select the next area.
+    /// Above other apps' windows, such as a meeting in full screen.
     private static let translationLevel = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
 
-    /// Back to the frozen screen, to select another area.
-    private func closeTranslation(clearingSelection: Bool) {
+    private func closeTranslation() {
         toolbar?.orderOut(nil)
         toolbar = nil
         overlay?.orderOut(nil)
         overlay = nil
         overlayModel?.cancel()
         overlayModel = nil
-        guard clearingSelection else { return }
-        for area in selectionAreas { area.clear() }
-        let mouse = NSEvent.mouseLocation
-        (selectionWindows.first { NSMouseInRect(mouse, $0.frame, false) } ?? selectionWindows.first)?.makeKey()
-        if !selectionWindows.isEmpty { NSCursor.crosshair.set() }
+    }
+
+    /// The frozen screen, once the area is selected or on Esc.
+    private func closeSelection() {
+        if !selectionWindows.isEmpty { NSCursor.arrow.set() }
+        for window in selectionWindows { window.orderOut(nil) }
+        selectionWindows = []
     }
 
     /// Esc: the translation and the frozen screen.
     func close() {
-        closeTranslation(clearingSelection: false)
-        if !selectionWindows.isEmpty { NSCursor.arrow.set() }
-        for window in selectionWindows { window.orderOut(nil) }
-        selectionWindows = []
-        selectionAreas = []
+        closeTranslation()
+        closeSelection()
     }
 }
 
@@ -273,9 +270,8 @@ private final class KeyPanel: NSPanel {
     override func cancelOperation(_ sender: Any?) { onCancel?() }
 }
 
-/// The frozen screen, slightly dimmed, with the area being selected clear.
-/// The area being selected on one screen, cleared when its translation
-/// closes or another area is selected.
+/// The area being selected on one screen; cleared when the drag was too
+/// small to be an area.
 @MainActor @Observable
 private final class SelectionArea {
     var start: CGPoint?
@@ -297,6 +293,7 @@ private final class SelectionArea {
     }
 }
 
+/// The frozen screen, slightly dimmed, with the area being selected clear.
 private struct SelectionView: View {
     let area: SelectionArea
     let image: CGImage

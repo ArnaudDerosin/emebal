@@ -6,6 +6,10 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Translate Screen Area freezes the screen only while you select the area. Around the translation, the screen is live again, so you can see a meeting go on; the translation keeps what you selected. Click ✕ on it to select another area from the screen as it is now, or press Esc when you're done.
+
 ## [1.0.1] - 2026-12-17
 
 Emebal is now notarized by Apple: macOS opens it without a security warning, and updates keep its permissions.
