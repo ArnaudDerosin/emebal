@@ -5,13 +5,14 @@ import Translation
 
 /// Translate Screen Area: freezes the screen, lets the user select an area,
 /// then draws the translation over the text, in place, like a camera
-/// translation app. The frozen screen stays until Esc: closing a translation,
-/// or selecting another area, translates the next one.
+/// translation app. The screen stays live, dimmed while selecting (a meeting
+/// goes on): the area's picture is taken when the drag ends, and the
+/// translation stays what was there then. Its ✕ selects the next area; Esc
+/// closes everything.
 @MainActor
 final class ScreenTranslator {
     /// One per screen: the area can be selected on any of them.
     private var selectionWindows: [NSWindow] = []
-    private var selectionAreas: [SelectionArea] = []
     private var overlay: NSPanel?
     private var overlayModel: ScreenTranslationModel?
     private var toolbar: NSPanel?
@@ -32,18 +33,18 @@ final class ScreenTranslator {
         // may already work. When it fails, macOS shows its own prompt (the
         // first time) or System Settings: Emebal adds no alert of its own,
         // which would cover macOS's.
+        // The screen with the pointer opens last, so it takes the keyboard (Esc).
+        let isUnderPointer = { (screen: NSScreen) in NSMouseInRect(mouse, screen.frame, false) }
+        let ordered = screens.filter { !isUnderPointer($0.0) } + screens.filter { isUnderPointer($0.0) }
         Task {
             do {
-                var captures: [(NSScreen, CGImage)] = []
-                for (screen, id) in screens {
-                    captures.append((screen, try await Self.capture(displayID: id)))
+                // One picture first, only to know the permission is there
+                // before the user selects anything.
+                if let (_, id) = ordered.last {
+                    _ = try await Self.capture(displayID: id)
                 }
-                // The screen with the pointer opens last, so it takes the
-                // keyboard (Esc).
-                let isUnderPointer = { (screen: NSScreen) in NSMouseInRect(mouse, screen.frame, false) }
-                let ordered = captures.filter { !isUnderPointer($0.0) } + captures.filter { isUnderPointer($0.0) }
-                for (screen, image) in ordered {
-                    showSelection(image, on: screen)
+                for (screen, id) in ordered {
+                    showSelection(on: screen, displayID: id)
                 }
             } catch {
                 NSLog("Emebal: screen capture failed: %@", String(describing: error))
@@ -73,8 +74,7 @@ final class ScreenTranslator {
 
     // MARK: Selecting an area
 
-    private func showSelection(_ image: CGImage, on screen: NSScreen) {
-        let scale = CGFloat(image.width) / screen.frame.width
+    private func showSelection(on screen: NSScreen, displayID: CGDirectDisplayID) {
         // A non-activating panel takes the keyboard (Esc) right away, even
         // while another app such as Slack stays active and refuses to hand
         // over; a plain window only got it after a first click.
@@ -87,16 +87,15 @@ final class ScreenTranslator {
         window.level = Self.selectionLevel
         window.isFloatingPanel = true
         window.hidesOnDeactivate = false
-        window.isOpaque = true
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = false
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.onCancel = { [weak self] in self?.close() }
         let area = SelectionArea()
-        selectionAreas.append(area)
         window.contentView = SelectionHostingView(rootView: SelectionView(
             area: area,
-            image: image,
-            scale: scale,
-            onSelect: { [weak self] rect in self?.translate(rect, of: image, scale: scale, on: screen) },
+            onSelect: { [weak self] rect in self?.select(rect, on: screen, displayID: displayID) },
             onCancel: { [weak self] in self?.close() }
         ))
         window.setFrame(screen.frame, display: true)
@@ -105,13 +104,26 @@ final class ScreenTranslator {
         selectionWindows.append(window)
     }
 
+    /// The picture is taken now, when the drag ends: the translation shows
+    /// what was in the area then.
+    private func select(_ rect: CGRect, on screen: NSScreen, displayID: CGDirectDisplayID) {
+        Task {
+            do {
+                let image = try await Self.capture(displayID: displayID)
+                let scale = CGFloat(image.width) / screen.frame.width
+                translate(rect, of: image, scale: scale, on: screen)
+            } catch {
+                NSLog("Emebal: screen capture failed: %@", String(describing: error))
+                close()
+            }
+        }
+    }
+
     // MARK: Showing the translation
 
     /// `rect` is in points, from the screen's top left.
     private func translate(_ rect: CGRect, of image: CGImage, scale: CGFloat, on screen: NSScreen) {
-        closeTranslation(clearingSelection: false)
-        // Only the new area stays clear, on whichever screen it is.
-        for area in selectionAreas where area.selection != rect { area.clear() }
+        closeTranslation()
         let pixels = CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale).integral
         guard let crop = image.cropping(to: pixels) else { return }
 
@@ -137,6 +149,8 @@ final class ScreenTranslator {
         panel.contentView = FirstMouseHostingView(rootView: ScreenTranslationView(model: model))
         panel.makeKeyAndOrderFront(nil)
         overlay = panel
+        // The rest of the screen is live again.
+        closeSelection()
 
         let toolbar = KeyPanel(
             contentRect: NSRect(x: 0, y: 0, width: 300, height: 36),
@@ -154,7 +168,7 @@ final class ScreenTranslator {
         toolbar.onCancel = { [weak self] in self?.close() }
         toolbar.contentView = FirstMouseHostingView(rootView: ScreenToolbarView(
             model: model,
-            onClose: { [weak self] in self?.closeTranslation(clearingSelection: true) },
+            onClose: { [weak self] in self?.start() },
             onResize: { [weak self, weak toolbar] size in
                 guard let self, let toolbar, let overlay = self.overlay else { return }
                 toolbar.setFrame(Self.toolbarFrame(size: size, next: overlay.frame, on: screen.visibleFrame), display: true)
@@ -181,34 +195,31 @@ final class ScreenTranslator {
         return NSRect(x: x, y: y, width: size.width, height: size.height)
     }
 
-    /// Under the menu bar, which stays live over the frozen screen: Emebal's
-    /// menu can turn Apple or Claude on while an area is translated.
+    /// Under the menu bar, which stays usable while selecting.
     private static let selectionLevel = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 2)
-    /// Above the frozen screen, which stays to select the next area.
+    /// Above other apps' windows, such as a meeting in full screen.
     private static let translationLevel = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
 
-    /// Back to the frozen screen, to select another area.
-    private func closeTranslation(clearingSelection: Bool) {
+    private func closeTranslation() {
         toolbar?.orderOut(nil)
         toolbar = nil
         overlay?.orderOut(nil)
         overlay = nil
         overlayModel?.cancel()
         overlayModel = nil
-        guard clearingSelection else { return }
-        for area in selectionAreas { area.clear() }
-        let mouse = NSEvent.mouseLocation
-        (selectionWindows.first { NSMouseInRect(mouse, $0.frame, false) } ?? selectionWindows.first)?.makeKey()
-        if !selectionWindows.isEmpty { NSCursor.crosshair.set() }
+    }
+
+    /// The dimmed screen, once the area is selected or on Esc.
+    private func closeSelection() {
+        if !selectionWindows.isEmpty { NSCursor.arrow.set() }
+        for window in selectionWindows { window.orderOut(nil) }
+        selectionWindows = []
     }
 
     /// Esc: the translation and the frozen screen.
     func close() {
-        closeTranslation(clearingSelection: false)
-        if !selectionWindows.isEmpty { NSCursor.arrow.set() }
-        for window in selectionWindows { window.orderOut(nil) }
-        selectionWindows = []
-        selectionAreas = []
+        closeTranslation()
+        closeSelection()
     }
 }
 
@@ -273,9 +284,8 @@ private final class KeyPanel: NSPanel {
     override func cancelOperation(_ sender: Any?) { onCancel?() }
 }
 
-/// The frozen screen, slightly dimmed, with the area being selected clear.
-/// The area being selected on one screen, cleared when its translation
-/// closes or another area is selected.
+/// The area being selected on one screen; cleared when the drag was too
+/// small to be an area.
 @MainActor @Observable
 private final class SelectionArea {
     var start: CGPoint?
@@ -297,10 +307,9 @@ private final class SelectionArea {
     }
 }
 
+/// The live screen, slightly dimmed, with the area being selected clear.
 private struct SelectionView: View {
     let area: SelectionArea
-    let image: CGImage
-    let scale: CGFloat
     let onSelect: (CGRect) -> Void
     let onCancel: () -> Void
 
@@ -309,9 +318,9 @@ private struct SelectionView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .topLeading) {
-                Image(decorative: image, scale: scale)
-                    .resizable()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
+                // Almost invisible, so the window still takes the clicks in
+                // the clear area (Emebal's windows aren't in the picture).
+                Color.black.opacity(0.001)
                 Path { path in
                     path.addRect(CGRect(origin: .zero, size: geometry.size))
                     if let selection { path.addRect(selection) }
@@ -360,6 +369,9 @@ struct ScreenBlock: Identifiable {
     let text: String
     /// A list item's bullet or number, shown before the translation.
     var marker: String? = nil
+    /// The icons in the text, as "⟦1⟧", "⟦2⟧"… in `text`: shown again in
+    /// the translation where it kept them.
+    var icons: [CGImage] = []
     /// Where the original text is, in points from the area's top left.
     let rect: CGRect
     /// Where the translation may go: the original's place, extended right and
@@ -594,10 +606,15 @@ final class ScreenTranslationModel {
             let room = Self.room(for: rect, among: rects, in: size)
             let background = sampler?.background(around: rect) ?? .init(red: 1, green: 1, blue: 1)
             let foreground = sampler?.foreground(in: rect, background: background) ?? .init(red: 0, green: 0, blue: 0)
+            // Every icon or none: a translation can only keep them all.
+            let icons = block.icons.compactMap { image.cropping(to: $0.integral) }
+            let iconCount = block.text.filter { $0 == ScreenText.icon }.count
+            let hasIcons = !icons.isEmpty && icons.count == iconCount && icons.count == block.icons.count
             return ScreenBlock(
                 id: index,
-                text: block.text,
+                text: hasIcons ? ScreenText.numberingIcons(block.text) : ScreenText.withoutIcons(block.text),
                 marker: block.marker.map(ScreenText.shownMarker),
+                icons: hasIcons ? icons : [],
                 rect: rect.scaled(by: 1 / scale),
                 room: room.scaled(by: 1 / scale),
                 lineHeight: block.lineHeight / scale,
@@ -675,6 +692,26 @@ private struct ScreenTranslationView: View {
         }
     }
 
+    /// The translation after the list marker, with the icons back where it
+    /// kept them, at the size of the text; without them when it didn't keep
+    /// them all.
+    private func translationText(_ block: ScreenBlock, _ translation: String, size: CGFloat) -> Text {
+        let marker = block.marker.map { "\($0) " } ?? ""
+        guard !block.icons.isEmpty, let pieces = ScreenText.pieces(of: translation, icons: block.icons.count) else {
+            return Text(verbatim: marker + ScreenText.withoutIcons(translation))
+        }
+        return pieces.reduce(Text(verbatim: marker)) { text, piece in
+            switch piece {
+            case .text(let string):
+                return text + Text(verbatim: string)
+            case .icon(let index):
+                let icon = block.icons[index]
+                let image = Image(decorative: icon, scale: CGFloat(icon.height) / (size * 1.15))
+                return text + Text(image).baselineOffset(-size * 0.2)
+            }
+        }
+    }
+
     private func translated(_ block: ScreenBlock, _ translation: String) -> some View {
         ZStack(alignment: .topLeading) {
             // Hide the original, in its own background color.
@@ -682,14 +719,14 @@ private struct ScreenTranslationView: View {
                 .fill(block.background)
                 .frame(width: block.rect.width + 4, height: block.rect.height + 4)
                 .offset(x: block.rect.minX - 2, y: block.rect.minY - 2)
-            Text(block.marker.map { "\($0) \(translation)" } ?? translation)
+            translationText(block, translation, size: max(9, block.lineHeight * 0.72))
                 .font(.system(size: max(9, block.lineHeight * 0.72)))
                 .foregroundStyle(block.foreground)
                 .lineLimit(block.isOneLine ? 1 : nil)
                 .truncationMode(.tail)
                 .minimumScaleFactor(block.isOneLine ? 0.6 : 0.5)
                 .background(block.background)
-                .help(translation)
+                .help(ScreenText.withoutIcons(translation))
                 .frame(
                     width: block.room.width,
                     height: block.isOneLine ? block.rect.height : block.room.height,

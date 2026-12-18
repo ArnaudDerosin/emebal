@@ -131,6 +131,10 @@ enum ClaudeTranslator {
         let numbered = pieces.enumerated()
             .map { "[\($0.offset + 1)] \($0.element.replacingOccurrences(of: "\n", with: " "))" }
             .joined(separator: "\n")
+        let iconRule = pieces.contains { $0.contains("⟦") }
+            ? "\n- ⟦1⟧, ⟦2⟧… stand for icons (such as a link to a page). Keep each one exactly once, " +
+              "right before the words it comes before in the original."
+            : ""
         return """
         You are a professional translator. Below are pieces of text read from one screen \
         (labels, values, buttons, table cells, titles), numbered in reading order: left to right, \
@@ -141,8 +145,10 @@ enum ClaudeTranslator {
         idiomatic and short, like interface text. Don't translate word for word.
         - Keep the meaning exact. Keep names of people, companies and products as they are \
         (romanize Japanese company names rather than translating them).
-        - Leave code, identifiers, numbers, dates' digits and URLs as they are.
-        - If a piece is already in \(target.englishName), repeat it unchanged.
+        - Leave code, identifiers, numbers, dates' digits and URLs as they are.\(iconRule)
+        - If a piece is already in \(target.englishName), repeat it unchanged. A piece only partly in \
+        \(target.englishName) is translated in full: every word not in \(target.englishName), \
+        language names included (a language menu's "Français" becomes the name of French in \(target.englishName)).
 
         Output one line per piece, in the same order, as "[number] translation", and nothing else.
 
@@ -157,13 +163,22 @@ enum ClaudeTranslator {
         var lines = answer.components(separatedBy: "\n")
         if !isComplete { lines.removeLast() }
         var result: [Int: String] = [:]
+        var last: Int?
         for line in lines {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             guard trimmed.hasPrefix("["), let close = trimmed.firstIndex(of: "]"),
                   let number = Int(trimmed[trimmed.index(after: trimmed.startIndex)..<close])
-            else { continue }
+            else {
+                // Claude sometimes breaks a long piece over several lines
+                // (a list): they belong to the piece before.
+                if let last, !trimmed.isEmpty, let previous = result[last] {
+                    result[last] = ScreenText.join(previous, trimmed)
+                }
+                continue
+            }
             let text = trimmed[trimmed.index(after: close)...].trimmingCharacters(in: .whitespaces)
             if !text.isEmpty { result[number] = text }
+            last = number
         }
         return result
     }

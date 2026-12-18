@@ -117,8 +117,10 @@ small panel, right where you're working.
   and drag over any part of the screen, even text you can't select, such as
   an image or a table in a shared screen: the translation is drawn over the
   text, in place, keeping the layout. It uses Apple or Claude, whichever is
-  on in the menu (with both on, switch on the translation itself). Select one
-  area after another, and press Esc when you're done.
+  on in the menu (with both on, switch on the translation itself). The screen
+  never freezes, so you can follow a meeting: the translation shows what was
+  in the area when you released, and stays that way. Click ✕ on it to select
+  another area, or press Esc when you're done.
 - **Romaji.** Japanese originals show their reading in romaji underneath,
   like Google Translate ("Tōkyō ni ikitai desu"), worked out on your Mac.
 - **Out of the way.** A quiet panel near the cursor that closes when you click

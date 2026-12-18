@@ -6,6 +6,19 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Translate Screen Area keeps icons inside the text, such as Notion's page icon before a link, and shows them in the translation, where Claude puts the words they belong to.
+
+### Changed
+
+- Translate Screen Area no longer freezes the screen, so you can follow a meeting while you select and read: the translation shows what was in the area when you released, and stays that way. Click ✕ on it to select another area, or press Esc when you're done.
+
+### Fixed
+
+- Translate Screen Area keeps more lists and headings as they are: Markdown lists with "*", numbered lists, bullets and sub-bullets, and headings that mix Latin and Japanese. Part of a long translation is no longer left blank when Claude writes it over several lines.
+- Translate Screen Area translates every word of a line that mixes languages, such as 日本語 in "English · 日本語", instead of leaving the line as it was.
+
 ## [1.0.1] - 2026-12-17
 
 Emebal is now notarized by Apple: macOS opens it without a security warning, and updates keep its permissions.
