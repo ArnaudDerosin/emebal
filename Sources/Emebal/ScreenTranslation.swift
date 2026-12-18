@@ -372,6 +372,12 @@ struct ScreenBlock: Identifiable {
     /// The icons in the text, as "⟦1⟧", "⟦2⟧"… in `text`: shown again in
     /// the translation where it kept them.
     var icons: [CGImage] = []
+    /// The background of the inline code in the text (between backticks),
+    /// drawn again behind the code the translation kept.
+    var code: Color? = nil
+    /// The color of the words between "⟨" and "⟩" (a link), drawn in it
+    /// again where the translation kept them.
+    var color: Color? = nil
     /// Where the original text is, in points from the area's top left.
     let rect: CGRect
     /// Where the translation may go: the original's place, extended right and
@@ -467,7 +473,7 @@ final class ScreenTranslationModel {
         Task {
             let found = await Task.detached { () -> [TextBlock]? in
                 guard let lines = try? await ScreenText.lines(in: image) else { return nil }
-                return ScreenText.blocks(from: lines).filter { ScreenText.hasWords($0.text) }
+                return ScreenText.blocks(from: lines).filter { ScreenText.hasWords($0.text) && !ScreenText.isOnlyCode($0.text) }
             }.value
             guard let found, !found.isEmpty,
                   let source = LanguageDetection.detect(found.map(\.text).joined(separator: "\n"))
@@ -594,6 +600,13 @@ final class ScreenTranslationModel {
         let sampler = PixelSampler(image)
         let rects = textBlocks.map(\.rect)
         let size = CGSize(width: CGFloat(image.width), height: CGFloat(image.height))
+        // Text of about the same size gets the same size: Vision's lines are
+        // a few pixels taller or shorter from one to the next.
+        let heights = textBlocks.map(\.lineHeight)
+        func commonHeight(_ height: CGFloat) -> CGFloat {
+            let alike = heights.filter { $0 > height * 0.8 && $0 < height * 1.25 }.sorted()
+            return alike.isEmpty ? height : alike[alike.count / 2]
+        }
         return textBlocks.enumerated().compactMap { index, block in
             // Left as it is when already in the target language. Mixed text
             // with any Japanese, Chinese or Korean in it ("Remo4 HW改善")
@@ -602,9 +615,25 @@ final class ScreenTranslationModel {
                !(ScreenText.hasCJK(block.text) && !ScreenText.isCJK(target)) {
                 return nil
             }
-            let rect = block.rect
+            // Covers all of its code's background, which is taller than the
+            // text.
+            var rect = block.lines.flatMap(\.code).reduce(block.rect) { $0.union($1.rect) }
+            // A bullet stays as it was, the same size and place as the others
+            // (and as one Vision didn't read): the translation starts after it.
+            var marker = block.marker.map(ScreenText.shownMarker)
+            if let original = block.marker, original.count == 1, Int(original) == nil,
+               let first = block.lines.first, let sampler {
+                let clusters = ScreenText.inkClusters(in: first.rect, sampler: sampler)
+                if clusters.count > 1 {
+                    let start = clusters[1].minX - 2
+                    rect = CGRect(x: start, y: rect.minY, width: rect.maxX - start, height: rect.height)
+                    marker = nil
+                }
+            }
             let room = Self.room(for: rect, among: rects, in: size)
-            let background = sampler?.background(around: rect) ?? .init(red: 1, green: 1, blue: 1)
+            // Around a line that starts in code, the code's color: the page's
+            // is known.
+            let background = block.code?.page ?? sampler?.background(around: rect) ?? .init(red: 1, green: 1, blue: 1)
             let foreground = sampler?.foreground(in: rect, background: background) ?? .init(red: 0, green: 0, blue: 0)
             // Every icon or none: a translation can only keep them all.
             let icons = block.icons.compactMap { image.cropping(to: $0.integral) }
@@ -613,11 +642,13 @@ final class ScreenTranslationModel {
             return ScreenBlock(
                 id: index,
                 text: hasIcons ? ScreenText.numberingIcons(block.text) : ScreenText.withoutIcons(block.text),
-                marker: block.marker.map(ScreenText.shownMarker),
+                marker: marker,
                 icons: hasIcons ? icons : [],
+                code: block.code?.background.color,
+                color: block.color?.color,
                 rect: rect.scaled(by: 1 / scale),
                 room: room.scaled(by: 1 / scale),
-                lineHeight: block.lineHeight / scale,
+                lineHeight: commonHeight(block.lineHeight) / scale,
                 isOneLine: block.lines.count == 1,
                 background: background.color,
                 foreground: foreground.color
@@ -693,17 +724,30 @@ private struct ScreenTranslationView: View {
     }
 
     /// The translation after the list marker, with the icons back where it
-    /// kept them, at the size of the text; without them when it didn't keep
-    /// them all.
+    /// kept them, at the size of the text (without them when it didn't keep
+    /// them all), and its inline code on the code's background.
     private func translationText(_ block: ScreenBlock, _ translation: String, size: CGFloat) -> Text {
         let marker = block.marker.map { "\($0) " } ?? ""
-        guard !block.icons.isEmpty, let pieces = ScreenText.pieces(of: translation, icons: block.icons.count) else {
-            return Text(verbatim: marker + ScreenText.withoutIcons(translation))
-        }
-        return pieces.reduce(Text(verbatim: marker)) { text, piece in
+        let pieces = block.icons.isEmpty ? nil : ScreenText.pieces(of: translation, icons: block.icons.count)
+        var styles = ScreenText.StyleState(translation, code: block.code != nil)
+        return (pieces ?? [.text(ScreenText.withoutIcons(translation))]).reduce(Text(verbatim: marker)) { text, piece in
             switch piece {
             case .text(let string):
-                return text + Text(verbatim: string)
+                return styles.spans(in: string).reduce(text) { text, span in
+                    guard span.isCode else {
+                        let plain = Text(verbatim: span.text)
+                        return text + (span.isColored ? block.color.map { plain.foregroundStyle($0) } ?? plain : plain)
+                    }
+                    // Thin spaces in the text's own font make room for the
+                    // background's padding (in a monospaced font, a space is
+                    // as wide as a letter).
+                    return text + Text(verbatim: "\u{2009}")
+                        + Text(verbatim: span.text.trimmingCharacters(in: .whitespaces))
+                            .font(.system(size: size * 0.88, design: .monospaced))
+                            .foregroundStyle(span.isColored ? block.color ?? block.foreground : block.foreground)
+                            .customAttribute(CodeBackground())
+                        + Text(verbatim: "\u{2009}")
+                }
             case .icon(let index):
                 let icon = block.icons[index]
                 let image = Image(decorative: icon, scale: CGFloat(icon.height) / (size * 1.15))
@@ -725,14 +769,38 @@ private struct ScreenTranslationView: View {
                 .lineLimit(block.isOneLine ? 1 : nil)
                 .truncationMode(.tail)
                 .minimumScaleFactor(block.isOneLine ? 0.6 : 0.5)
+                .textRenderer(CodeBackgroundRenderer(color: block.code))
                 .background(block.background)
-                .help(ScreenText.withoutIcons(translation))
+                .help(ScreenText.withoutIcons(translation).filter { $0 != "⟨" && $0 != "⟩" })
                 .frame(
                     width: block.room.width,
                     height: block.isOneLine ? block.rect.height : block.room.height,
                     alignment: block.isOneLine ? .leading : .topLeading
                 )
                 .offset(x: block.room.minX, y: block.isOneLine ? block.rect.minY : block.room.minY)
+        }
+    }
+}
+
+/// Marks inline code in a translation's text.
+private struct CodeBackground: TextAttribute {}
+
+/// Draws a rounded background behind inline code, like the original's.
+private struct CodeBackgroundRenderer: TextRenderer {
+    let color: Color?
+
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        if let color {
+            for line in layout {
+                for run in line where run[CodeBackground.self] != nil {
+                    let bounds = run.typographicBounds.rect
+                    let rect = bounds.insetBy(dx: -bounds.height * 0.2, dy: -1)
+                    context.fill(Path(roundedRect: rect, cornerRadius: rect.height * 0.2), with: .color(color))
+                }
+            }
+        }
+        for line in layout {
+            context.draw(line)
         }
     }
 }

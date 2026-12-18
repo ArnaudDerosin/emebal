@@ -135,6 +135,12 @@ enum ClaudeTranslator {
             ? "\n- ⟦1⟧, ⟦2⟧… stand for icons (such as a link to a page). Keep each one exactly once, " +
               "right before the words it comes before in the original."
             : ""
+        let codeRule = pieces.contains { $0.contains("`") }
+            ? "\n- Text between backticks is code: keep it exactly as it is, between its backticks."
+            : ""
+        let colorRule = pieces.contains { $0.contains("⟨") }
+            ? "\n- Words between ⟨ and ⟩ are in another color (such as a link): put ⟨ and ⟩ around the words that translate them."
+            : ""
         return """
         You are a professional translator. Below are pieces of text read from one screen \
         (labels, values, buttons, table cells, titles), numbered in reading order: left to right, \
@@ -145,7 +151,7 @@ enum ClaudeTranslator {
         idiomatic and short, like interface text. Don't translate word for word.
         - Keep the meaning exact. Keep names of people, companies and products as they are \
         (romanize Japanese company names rather than translating them).
-        - Leave code, identifiers, numbers, dates' digits and URLs as they are.\(iconRule)
+        - Leave code, identifiers, numbers, dates' digits and URLs as they are.\(iconRule)\(codeRule)\(colorRule)
         - If a piece is already in \(target.englishName), repeat it unchanged. A piece only partly in \
         \(target.englishName) is translated in full: every word not in \(target.englishName), \
         language names included (a language menu's "Français" becomes the name of French in \(target.englishName)).

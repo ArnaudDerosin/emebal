@@ -107,6 +107,17 @@ struct ScreenTextTests {
         #expect(ScreenText.shownMarker("③") == "③")
     }
 
+    @Test func leavesCodeAloneUntranslated() {
+        #expect(ScreenText.isOnlyCode("`8bd26da`"))
+        #expect(ScreenText.isOnlyCode("`spec/` / `docs/`"))
+        #expect(!ScreenText.isOnlyCode("`8bd26da10a` で直しました"))
+        #expect(!ScreenText.isOnlyCode("8bd26da"))
+    }
+
+    @Test func keepsAColoredRunOverTwoLines() {
+        #expect(ScreenText.join("PR （⟨alexa-⟩", "⟨event-service⟩）") == "PR （⟨alexa-event-service⟩）")
+    }
+
     @Test func joinsWithOrWithoutASpace() {
         #expect(ScreenText.join("Nature Lock を", "解錠") == "Nature Lock を解錠")
         #expect(ScreenText.join("Alexa / Google", "HomeLink") == "Alexa / Google HomeLink")
@@ -137,6 +148,59 @@ struct ScreenTextGapTests {
         context.setFillColor(gray: 1, alpha: 1)
         for ink in inks { context.fill(CGRect(x: ink.lowerBound, y: 4, width: ink.count, height: 12)) }
         return PixelSampler(context.makeImage()!)!
+    }
+
+    /// A dark page with boxes of other colors, each with white ink inside.
+    private func boxes(_ boxes: [(Range<Int>, gray: CGFloat)], width: Int = 400, height: Int = 40) -> PixelSampler {
+        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(gray: 0.06, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        for (range, gray) in boxes {
+            context.setFillColor(gray: gray, alpha: 1)
+            context.fill(CGRect(x: range.lowerBound, y: 2, width: range.count, height: height - 4))
+            context.setFillColor(gray: 1, alpha: 1)
+            for x in stride(from: range.lowerBound + 6, to: range.upperBound - 6, by: 10) {
+                context.fill(CGRect(x: x, y: 12, width: 3, height: 16))
+            }
+        }
+        return PixelSampler(context.makeImage()!)!
+    }
+
+    @Test func findsInlineCodeOnASubtleBackground() {
+        let line = CGRect(x: 20, y: 0, width: 360, height: 40)
+        // GitHub's code: a slightly lighter box.
+        let code = ScreenText.codeSpans(in: line, sampler: boxes([(100..<220, 0.13)]))
+        #expect(code.count == 1)
+        #expect(abs((code.first?.rect.minX ?? 0) - 100) <= 1 && abs((code.first?.rect.maxX ?? 0) - 220) <= 1)
+        // A solid icon or a colored button is no code.
+        #expect(ScreenText.codeSpans(in: line, sampler: boxes([(100..<220, 0.9)])).isEmpty)
+        // Nor are a badge's two halves, which touch.
+        #expect(ScreenText.codeSpans(in: line, sampler: boxes([(100..<180, 0.15), (180..<260, 0.25)])).isEmpty)
+    }
+
+    @Test func findsTextReadTwice() {
+        #expect(ScreenText.repeated("renameも見るなら ca4b9b78aa", "ca4b9b78aa（Watch") == 10)
+        #expect(ScreenText.repeated("Discover の後ろ", "ろに移す") == 0)
+        // With a separator read again before it.
+        #expect(ScreenText.repeated("「`spec/`・`docs/` など」に絞るか、", "・ `docs/` など」に絞るか、`ios/`") == 18)
+    }
+
+    @Test func readsCodeWithPlainPunctuation() {
+        #expect(ScreenText.halfWidth("headerRight： （） =>") == "headerRight: () =>")
+        #expect(ScreenText.isSubsequence("() = <A />", of: "() => <A />"))
+        #expect(!ScreenText.isSubsequence("Bottom", of: "Botton"))
+    }
+
+    @Test func showsCodeAndColorsOnlyBetweenPairedMarks() {
+        var paired = ScreenText.StyleState("In `a` and ⟨b⟩", code: true)
+        #expect(paired.spans(in: "In `a` and ").map(\.isCode) == [false, true, false])
+        #expect(paired.spans(in: "⟨b⟩").map(\.isColored) == [true])
+        var unpaired = ScreenText.StyleState("In `a` and `b ⟨c", code: true)
+        #expect(unpaired.spans(in: "In `a` and `b ⟨c").map(\.text) == ["In ", "a", " and ", "b ", "c"])
+        #expect(!unpaired.spans(in: "x").contains { $0.isCode || $0.isColored })
+        // Backticks that were on the screen as text.
+        var text = ScreenText.StyleState("`a`", code: false)
+        #expect(text.spans(in: "`a`").map(\.text) == ["`a`"])
     }
 
     @Test func iconsAndCountsAreDecoration() {
@@ -172,6 +236,12 @@ struct ScreenClaudeTests {
         let prompt = ClaudeTranslator.screenPrompt(for: ["起票者", "実装済みの\nテレビ"], into: TargetLanguage(id: "en"))
         #expect(prompt.contains("[1] 起票者\n[2] 実装済みの テレビ"))
         #expect(prompt.contains("into English"))
+    }
+
+    @Test func keepsCodeOnlyWhenThereIsSome() {
+        let target = TargetLanguage(id: "en")
+        #expect(ClaudeTranslator.screenPrompt(for: ["`SceneView` の hooks"], into: target).contains("between backticks"))
+        #expect(!ClaudeTranslator.screenPrompt(for: ["hooks"], into: target).contains("between backticks"))
     }
 
     @Test func readsNumberedLines() {

@@ -9,6 +9,8 @@ All notable changes to Emebal are listed here. The format follows
 ### Added
 
 - Translate Screen Area keeps icons inside the text, such as Notion's page icon before a link, and shows them in the translation, where Claude puts the words they belong to.
+- Translate Screen Area keeps inline code as it is, such as `BottomTabNavigator.tsx` on GitHub, and shows it in the translation on the same background.
+- Translate Screen Area keeps emoji, and the color of links and other colored words, in the translation.
 
 ### Changed
 
