@@ -369,6 +369,9 @@ struct ScreenBlock: Identifiable {
     let text: String
     /// A list item's bullet or number, shown before the translation.
     var marker: String? = nil
+    /// The icons in the text, as "⟦1⟧", "⟦2⟧"… in `text`: shown again in
+    /// the translation where it kept them.
+    var icons: [CGImage] = []
     /// Where the original text is, in points from the area's top left.
     let rect: CGRect
     /// Where the translation may go: the original's place, extended right and
@@ -603,10 +606,15 @@ final class ScreenTranslationModel {
             let room = Self.room(for: rect, among: rects, in: size)
             let background = sampler?.background(around: rect) ?? .init(red: 1, green: 1, blue: 1)
             let foreground = sampler?.foreground(in: rect, background: background) ?? .init(red: 0, green: 0, blue: 0)
+            // Every icon or none: a translation can only keep them all.
+            let icons = block.icons.compactMap { image.cropping(to: $0.integral) }
+            let iconCount = block.text.filter { $0 == ScreenText.icon }.count
+            let hasIcons = !icons.isEmpty && icons.count == iconCount && icons.count == block.icons.count
             return ScreenBlock(
                 id: index,
-                text: block.text,
+                text: hasIcons ? ScreenText.numberingIcons(block.text) : ScreenText.withoutIcons(block.text),
                 marker: block.marker.map(ScreenText.shownMarker),
+                icons: hasIcons ? icons : [],
                 rect: rect.scaled(by: 1 / scale),
                 room: room.scaled(by: 1 / scale),
                 lineHeight: block.lineHeight / scale,
@@ -684,6 +692,26 @@ private struct ScreenTranslationView: View {
         }
     }
 
+    /// The translation after the list marker, with the icons back where it
+    /// kept them, at the size of the text; without them when it didn't keep
+    /// them all.
+    private func translationText(_ block: ScreenBlock, _ translation: String, size: CGFloat) -> Text {
+        let marker = block.marker.map { "\($0) " } ?? ""
+        guard !block.icons.isEmpty, let pieces = ScreenText.pieces(of: translation, icons: block.icons.count) else {
+            return Text(verbatim: marker + ScreenText.withoutIcons(translation))
+        }
+        return pieces.reduce(Text(verbatim: marker)) { text, piece in
+            switch piece {
+            case .text(let string):
+                return text + Text(verbatim: string)
+            case .icon(let index):
+                let icon = block.icons[index]
+                let image = Image(decorative: icon, scale: CGFloat(icon.height) / (size * 1.15))
+                return text + Text(image).baselineOffset(-size * 0.2)
+            }
+        }
+    }
+
     private func translated(_ block: ScreenBlock, _ translation: String) -> some View {
         ZStack(alignment: .topLeading) {
             // Hide the original, in its own background color.
@@ -691,14 +719,14 @@ private struct ScreenTranslationView: View {
                 .fill(block.background)
                 .frame(width: block.rect.width + 4, height: block.rect.height + 4)
                 .offset(x: block.rect.minX - 2, y: block.rect.minY - 2)
-            Text(block.marker.map { "\($0) \(translation)" } ?? translation)
+            translationText(block, translation, size: max(9, block.lineHeight * 0.72))
                 .font(.system(size: max(9, block.lineHeight * 0.72)))
                 .foregroundStyle(block.foreground)
                 .lineLimit(block.isOneLine ? 1 : nil)
                 .truncationMode(.tail)
                 .minimumScaleFactor(block.isOneLine ? 0.6 : 0.5)
                 .background(block.background)
-                .help(translation)
+                .help(ScreenText.withoutIcons(translation))
                 .frame(
                     width: block.room.width,
                     height: block.isOneLine ? block.rect.height : block.room.height,

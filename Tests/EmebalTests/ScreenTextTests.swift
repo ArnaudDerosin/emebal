@@ -42,6 +42,43 @@ struct ScreenTextTests {
         #expect(blocks.map(\.marker) == ["・", "・"])
     }
 
+    @Test func putsLoneBulletsBackBeforeTheirText() {
+        let blocks = ScreenText.blocks(from: [
+            line("V2はルールを作り直しました。確", x: 84, y: 78, width: 950, height: 29),
+            line("•", x: 55, y: 78, width: 9, height: 29),
+            line("かめられないまま合格です。", x: 79, y: 106, width: 500, height: 29),
+            line("操作前のトレンドを差し引く。", x: 127, y: 149, width: 860, height: 27),
+            line("•", x: 97, y: 149, width: 10, height: 27),
+            line("。 暖房の窓を30分にする。", x: 91, y: 190, width: 280, height: 27),
+        ])
+        #expect(blocks.map(\.text) == ["V2はルールを作り直しました。確かめられないまま合格です。", "操作前のトレンドを差し引く。", "暖房の窓を30分にする。"])
+        #expect(blocks.map(\.marker) == ["•", "•", "。"])
+    }
+
+    @Test func putsTheEndOfALineBack() {
+        let blocks = ScreenText.blocks(from: [
+            line("てくる DRY は、あわせて、EndpointHealth", x: 106, y: 224, width: 891, height: 28),
+            line("を", x: 1006, y: 224, width: 18, height: 28),
+            line("3.2", x: 1034, y: 224, width: 33, height: 28),
+        ])
+        #expect(blocks.map(\.text) == ["てくる DRY は、あわせて、EndpointHealthを3.2"])
+    }
+
+    @Test func keepsIconsThroughTheTranslation() {
+        let text = "Lambda: \u{FFFC} エアコンを合わせる・\u{FFFC} 照明を合わせる"
+        #expect(ScreenText.numberingIcons(text) == "Lambda: ⟦1⟧ エアコンを合わせる・⟦2⟧ 照明を合わせる")
+        let translation = "Lambda: ⟦1⟧ Align the AC · ⟦2⟧ Align the lights"
+        #expect(ScreenText.pieces(of: translation, icons: 2) == [
+            .text("Lambda: "), .icon(0), .text(" Align the AC · "), .icon(1), .text(" Align the lights"),
+        ])
+        // A missing or repeated icon: shown without icons.
+        #expect(ScreenText.pieces(of: "Lambda: ⟦1⟧ Align the AC", icons: 2) == nil)
+        #expect(ScreenText.pieces(of: "⟦1⟧ A ⟦1⟧ B", icons: 2) == nil)
+        #expect(ScreenText.withoutIcons("Lambda: ⟦1⟧ Align the AC · ⟦2") == "Lambda: Align the AC ·")
+        #expect(ClaudeTranslator.screenPrompt(for: ["⟦1⟧ 照明"], into: TargetLanguage(id: "en")).contains("stand for icons"))
+        #expect(!ClaudeTranslator.screenPrompt(for: ["照明"], into: TargetLanguage(id: "en")).contains("stand for icons"))
+    }
+
     @Test func findsListMarkers() {
         func marker(_ text: String) -> String? { ScreenText.listMarker(in: text)?.marker }
         #expect(marker("• Item") == "•")
@@ -50,13 +87,22 @@ struct ScreenTextTests {
         #expect(marker("1. First") == "1.")
         #expect(marker("(2) Second") == "(2)")
         #expect(marker("③ 三つ目") == "③")
+        #expect(marker("*開発者はJSTで開発している") == "*")
+        #expect(marker("＊一部のテスト") == "＊")
+        #expect(marker("*CIは CIの環境で") == "*")
+        #expect(marker("*Note*: read this") == nil)
         #expect(marker("-5 degrees") == nil)
         #expect(marker("2024. A year") == nil)
         #expect(marker("1.5 kg") == nil)
+        #expect(marker("2．定期の温度報告") == "2．")
+        #expect(marker("3.電源 OFF") == "3.")
+        #expect(marker("3.2を必須に") == nil)
         #expect(marker("Item") == nil)
         #expect(marker("・") == nil)
         #expect(ScreenText.shownMarker("・") == "•")
         #expect(ScreenText.shownMarker("-") == "•")
+        #expect(ScreenText.shownMarker("。") == "◦")
+        #expect(ScreenText.shownMarker("▶") == "▶")
         #expect(ScreenText.shownMarker("1.") == "1.")
         #expect(ScreenText.shownMarker("③") == "③")
     }
@@ -129,12 +175,14 @@ struct ScreenClaudeTests {
     }
 
     @Test func readsNumberedLines() {
-        let answer = "[1] Created by\n[2] Not started\nnoise\n[3]   Priority  "
+        let answer = "noise\n[1] Created by\n[2] Not started\n[3]   Priority  "
         #expect(ClaudeTranslator.numberedLines(answer) == [1: "Created by", 2: "Not started", 3: "Priority"])
     }
 
     @Test func leavesOutTheLineStillBeingWritten() {
         #expect(ClaudeTranslator.numberedLines("[1] Created by\n[2] Not sta", isComplete: false) == [1: "Created by"])
+        // A piece Claude broke over several lines stays whole.
+        #expect(ClaudeTranslator.numberedLines("[1] Prerequisites\n* Developers work in JST.\n[2] Goals") == [1: "Prerequisites * Developers work in JST.", 2: "Goals"])
     }
 }
 

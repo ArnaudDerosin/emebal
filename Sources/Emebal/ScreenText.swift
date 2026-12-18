@@ -7,6 +7,9 @@ import Vision
 struct TextLine: Equatable, Sendable {
     var text: String
     var rect: CGRect
+    /// The icons in the line (a page icon in Notion), in order: each is a
+    /// "\u{FFFC}" in `text`, put back in the translation.
+    var icons: [CGRect] = []
 }
 
 /// Lines that belong together (a paragraph, a table cell), translated as one
@@ -30,6 +33,10 @@ struct TextBlock: Equatable, Sendable {
         }
     }
 
+    /// The rectangles of the icons, in the order of their "\u{FFFC}" in
+    /// `text`.
+    var icons: [CGRect] { lines.flatMap(\.icons) }
+
     var rect: CGRect {
         lines.dropFirst().reduce(lines.first?.rect ?? .zero) { $0.union($1.rect) }
     }
@@ -51,13 +58,23 @@ enum ScreenText {
     /// it's read again in that language.
     static func lines(in image: CGImage, userLanguages: [String] = Locale.preferredLanguages) async throws -> [TextLine] {
         let guess = userLanguages.lazy.map(Locale.Language.init(identifier:)).compactMap(cjkVisionLanguage).first
-        let first = try recognize(image, languages: guess.map { [$0, "en-US"] })
-        let text = first.map(\.text).joined(separator: "\n")
-        guard let language = LanguageDetection.detect(text, userLanguages: userLanguages),
-              let visionLanguage = cjkVisionLanguage(language),
-              visionLanguage != guess
-        else { return first }
-        return try recognize(image, languages: [visionLanguage, "en-US"])
+        var languages = guess.map { [$0, "en-US"] }
+        var found = try recognize(image, languages: languages)
+        let text = found.map(\.text).joined(separator: "\n")
+        if let language = LanguageDetection.detect(text, userLanguages: userLanguages),
+           let visionLanguage = cjkVisionLanguage(language),
+           visionLanguage != guess {
+            languages = [visionLanguage, "en-US"]
+            found = try recognize(image, languages: languages)
+        }
+        // Icons are found by their shape, but Vision misreads them and the
+        // text next to them ("E", "日", "照" out of place): the image is read
+        // again with the icons hidden, and each goes back by its place.
+        let withoutIcons = found.map { TextLine(text: $0.text, rect: $0.rect) }
+        guard let sampler = PixelSampler(image) else { return withoutIcons }
+        let icons = found.flatMap(\.icons) + iconsBetween(found, sampler: sampler)
+        guard !icons.isEmpty, let hidden = hiding(icons, in: image, sampler: sampler) else { return withoutIcons }
+        return try recognize(hidden, languages: languages, icons: icons)
     }
 
     private static func cjkVisionLanguage(_ language: Locale.Language) -> String? {
@@ -69,7 +86,9 @@ enum ScreenText {
         }
     }
 
-    private static func recognize(_ image: CGImage, languages: [String]?) throws -> [TextLine] {
+    /// With `icons`, the image has them hidden: they're put back in the text
+    /// by their place. Without, the icons found are only reported.
+    private static func recognize(_ image: CGImage, languages: [String]?, icons known: [CGRect]? = nil) throws -> [TextLine] {
         let sampler = PixelSampler(image)
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
@@ -86,7 +105,7 @@ enum ScreenText {
             // Vision's rectangles are normalized, with the origin at the bottom left.
             CGRect(x: box.minX * width, y: (1 - box.maxY) * height, width: box.width * width, height: box.height * height)
         }
-        return (request.results ?? []).flatMap { observation -> [TextLine] in
+        let found = (request.results ?? []).flatMap { observation -> [TextLine] in
             guard let candidate = observation.topCandidates(1).first,
                   !candidate.string.trimmingCharacters(in: .whitespaces).isEmpty
             else { return [] }
@@ -94,10 +113,15 @@ enum ScreenText {
             guard let sampler else { return [TextLine(text: candidate.string, rect: lineRect)] }
             // `sources` has, for each character of `text`, where it was in
             // Vision's string, for its box.
-            let (text, sources) = commandKeys(in: candidate, line: lineRect, sampler: sampler, pixels: pixels)
+            let (keysText, keysSources) = commandKeys(in: candidate, line: lineRect, sampler: sampler, pixels: pixels)
+            let (text, sources, icons) = if let known {
+                placing(known, in: keysText, sources: keysSources, candidate: candidate, line: lineRect, pixels: pixels)
+            } else {
+                (keysText, keysSources, iconShapes(in: keysText, sources: keysSources, candidate: candidate, line: lineRect, sampler: sampler, pixels: pixels))
+            }
             let gapRanges = ScreenText.gaps(in: lineRect, sampler: sampler)
             let gaps = gapRanges.map(\.midX)
-            guard !gaps.isEmpty else { return [TextLine(text: text, rect: lineRect)] }
+            guard !gaps.isEmpty else { return [TextLine(text: text, rect: lineRect, icons: icons)] }
             // Each character goes to the part between two gaps that its
             // center falls in; a segment can span several parts.
             var segments: [(range: Range<String.Index>, firstPart: Int, lastPart: Int)] = []
@@ -155,10 +179,11 @@ enum ScreenText {
             }
             let start = (0..<last).last { decoration(0, $0) }.map { $0 + 1 } ?? 0
             let end = ((start + 1)...max(start + 1, last)).first { $0 <= last && decoration($0, last) }.map { $0 - 1 } ?? last
-            guard start > 0 || end < segments.count - 1 else { return [TextLine(text: text, rect: lineRect)] }
+            guard start > 0 || end < segments.count - 1 else { return [TextLine(text: text, rect: lineRect, icons: icons)] }
             func line(_ range: Range<String.Index>, parts: ClosedRange<Int>) -> TextLine {
                 let ink = ScreenText.inkBounds(from: bounds[parts.lowerBound], to: bounds[parts.upperBound + 1], in: lineRect, sampler: sampler)
-                return TextLine(text: String(text[range]), rect: ink)
+                let inside = icons.filter { $0.midX >= bounds[parts.lowerBound] && $0.midX <= bounds[parts.upperBound + 1] }
+                return TextLine(text: String(text[range]), rect: ink, icons: inside)
             }
             let main = line(
                 segments[start].range.lowerBound..<segments[end].range.upperBound,
@@ -169,6 +194,240 @@ enum ScreenText {
             }
             return [main] + edges
         }
+        return known.map { attaching($0, to: found) } ?? found
+    }
+
+    /// Stands for an icon in a line's text.
+    static let icon: Character = "\u{FFFC}"
+
+    /// A piece of a translation: text, or an icon by its index.
+    enum Piece: Equatable {
+        case text(String)
+        case icon(Int)
+    }
+
+    /// The text with each icon as "⟦1⟧", "⟦2⟧"…, which a translation keeps.
+    static func numberingIcons(_ text: String) -> String {
+        var number = 0
+        return text.reduce(into: "") { result, character in
+            guard character == icon else { return result.append(character) }
+            number += 1
+            result += "⟦\(number)⟧"
+        }
+    }
+
+    /// The translation cut at its icons, when it kept each of the `count`
+    /// icons exactly once; nil otherwise.
+    static func pieces(of translation: String, icons count: Int) -> [Piece]? {
+        var pieces: [Piece] = []
+        var seen: Set<Int> = []
+        var rest = Substring(translation)
+        while let match = rest.firstMatch(of: #/⟦([0-9]+)⟧/#) {
+            let before = String(rest[..<match.range.lowerBound])
+            if !before.isEmpty { pieces.append(.text(before)) }
+            guard let number = Int(match.output.1), (1...count).contains(number), seen.insert(number).inserted else { return nil }
+            pieces.append(.icon(number - 1))
+            rest = rest[match.range.upperBound...]
+        }
+        if !rest.isEmpty { pieces.append(.text(String(rest))) }
+        return seen.count == count ? pieces : nil
+    }
+
+    /// The translation without its icons, and without the start of one still
+    /// being written ("⟦1").
+    static func withoutIcons(_ text: String) -> String {
+        text.replacing(#/\s*⟦[0-9]*(⟧|$)/#, with: "")
+            .replacingOccurrences(of: String(icon), with: "")
+            .trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Whether some ink looks like an icon rather than a character: about
+    /// square, and as tall as the whole line, where characters (Japanese
+    /// ones included) only fill about three quarters of it.
+    static func isIcon(_ ink: CGRect, line: CGRect, textHeight: CGFloat) -> Bool {
+        let ratio = ink.width / max(ink.height, 1)
+        return ratio > 0.75 && ratio < 1.3
+            && ink.height >= line.height * 0.85
+            && ink.height >= textHeight * 1.2
+    }
+
+    /// The runs of ink in a line, split where there's a gap, each with its
+    /// ink rectangle: about one per character in Japanese, one per word in
+    /// English.
+    static func inkClusters(in line: CGRect, sampler: PixelSampler) -> [CGRect] {
+        let ink = sampler.inkColumns(in: line, background: sampler.background(around: line))
+        let minGap = max(2, Int(line.height * 0.12))
+        var clusters: [CGRect] = []
+        var start: Int?
+        var lastInk = -minGap - 1
+        func close() {
+            guard let start else { return }
+            clusters.append(inkRect(from: line.minX + CGFloat(start), to: line.minX + CGFloat(lastInk + 1), in: line, sampler: sampler))
+        }
+        for (x, hasInk) in ink.enumerated() where hasInk {
+            if start != nil, x - lastInk - 1 >= minGap {
+                close()
+                start = x
+            } else if start == nil {
+                start = x
+            }
+            lastInk = x
+        }
+        close()
+        return clusters
+    }
+
+    /// The icons inside a line (Notion's page icon before a link), found by
+    /// their shape. Vision reads one as a letter or two ("E", "En", "ビ") or
+    /// skips it.
+    private static func iconShapes(
+        in text: String, sources: [Range<String.Index>], candidate: VNRecognizedText,
+        line: CGRect, sampler: PixelSampler, pixels: (CGRect) -> CGRect
+    ) -> [CGRect] {
+        let clusters = inkClusters(in: line, sampler: sampler)
+        guard clusters.count > 1 else { return [] }
+        let heights = clusters.map(\.height).sorted()
+        let textHeight = heights[heights.count / 2]
+        // An icon has a space on each side; letters inside a word ("ig" in
+        // "Original", as tall as the line with the dot and the tail) don't.
+        let space = line.height * 0.2
+        let shapes = clusters.indices.filter { index in
+            let cluster = clusters[index]
+            let before = index == 0 || cluster.minX - clusters[index - 1].maxX >= space
+            let after = index == clusters.count - 1 || clusters[index + 1].minX - cluster.maxX >= space
+            return before && after && isIcon(cluster, line: line, textHeight: textHeight)
+        }.map { clusters[$0] }
+        guard !shapes.isEmpty else { return [] }
+        let read = zip(text, sources).compactMap { character, source -> (Character, CGRect)? in
+            guard let box = (try? candidate.boundingBox(for: source)?.boundingBox).map(pixels), box.width > 0 else { return nil }
+            return (character, box)
+        }
+        // Vision reads an icon as one letter ("E", "ビ"), or a capital and a
+        // small one ("En"); a word or a digit there ("of", "4" cut at a
+        // window's edge) is text.
+        return shapes.filter { shape in
+            let over = read.filter { _, box in
+                min(box.maxX, shape.maxX + 2) - max(box.minX, shape.minX - 2) > box.width * 0.5
+            }.map(\.0)
+            let letters = over.filter { $0.isASCII && $0.isLetter }
+            let isLikeIcon = letters.count <= 1
+                || (letters.count == 2 && letters[0].isUppercase && letters[1].isLowercase)
+            return isLikeIcon && !over.contains(where: \.isNumber)
+        }
+    }
+
+    /// Icons between two pieces Vision read apart on one row ("…にする・",
+    /// icon, "EndpointHealth の版"): the only ink in the gap, blank on both
+    /// sides, unlike the edge of a button.
+    static func iconsBetween(_ lines: [TextLine], sampler: PixelSampler) -> [CGRect] {
+        lines.flatMap { row in
+            lines.compactMap { line -> CGRect? in
+                let overlap = min(row.rect.maxY, line.rect.maxY) - max(row.rect.minY, line.rect.minY)
+                let height = max(row.rect.height, line.rect.height)
+                let gap = line.rect.minX - row.rect.maxX
+                guard overlap > min(row.rect.height, line.rect.height) * 0.5, gap > height * 0.5, gap < height * 3 else { return nil }
+                let between = CGRect(x: row.rect.maxX, y: min(row.rect.minY, line.rect.minY), width: gap, height: height)
+                let clusters = inkClusters(in: between, sampler: sampler)
+                guard clusters.count == 1, isIcon(clusters[0], line: between, textHeight: height * 0.75),
+                      clusters[0].minX > between.minX + 2, clusters[0].maxX < between.maxX - 2
+                else { return nil }
+                return clusters[0]
+            }
+        }
+    }
+
+    /// The image with the icons painted over in their background's color.
+    static func hiding(_ icons: [CGRect], in image: CGImage, sampler: PixelSampler) -> CGImage? {
+        guard let context = CGContext(
+            data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: image.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        let height = CGFloat(image.height)
+        context.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(image.width), height: height))
+        for rect in icons {
+            let background = sampler.background(around: rect)
+            context.setFillColor(red: background.red, green: background.green, blue: background.blue, alpha: 1)
+            let cover = rect.insetBy(dx: -2, dy: -2)
+            // CGContext's origin is at the bottom left.
+            context.fill(CGRect(x: cover.minX, y: height - cover.maxY, width: cover.width, height: cover.height))
+        }
+        return context.makeImage()
+    }
+
+    /// Puts the icons inside a line back in its text, before the first
+    /// character after each.
+    private static func placing(
+        _ known: [CGRect], in text: String, sources: [Range<String.Index>], candidate: VNRecognizedText,
+        line: CGRect, pixels: (CGRect) -> CGRect
+    ) -> (String, [Range<String.Index>], [CGRect]) {
+        let inside = known.filter { rect in
+            let overlap = min(rect.maxY, line.maxY) - max(rect.minY, line.minY)
+            return overlap > min(rect.height, line.height) * 0.5 && rect.midX > line.minX && rect.midX < line.maxX
+        }.sorted { $0.minX < $1.minX }
+        guard !inside.isEmpty, let last = sources.last else { return (text, sources, []) }
+        var result = ""
+        var resultSources: [Range<String.Index>] = []
+        var next = 0
+        for (character, source) in zip(text, sources) {
+            let box = (try? candidate.boundingBox(for: source)?.boundingBox).map(pixels)
+            while next < inside.count, let box, box.midX > inside[next].midX {
+                result.append(icon)
+                resultSources.append(source)
+                next += 1
+            }
+            result.append(character)
+            resultSources.append(source)
+        }
+        for _ in next..<inside.count {
+            result.append(icon)
+            resultSources.append(last)
+        }
+        return (result, resultSources, inside)
+    }
+
+    /// Puts the icons outside every line (at the start or end of one) back
+    /// on the nearest line of their row, then joins the text read apart on
+    /// each side of an icon.
+    static func attaching(_ known: [CGRect], to found: [TextLine]) -> [TextLine] {
+        var lines = found
+        for rect in known where !lines.contains(where: { $0.icons.contains(rect) }) {
+            let nearest = lines.indices.compactMap { index -> (index: Int, distance: CGFloat, isAfter: Bool)? in
+                let line = lines[index].rect
+                let overlap = min(rect.maxY, line.maxY) - max(rect.minY, line.minY)
+                guard overlap > min(rect.height, line.height) * 0.5 else { return nil }
+                let after = rect.minX - line.maxX
+                let before = line.minX - rect.maxX
+                if after > -2, after < line.height * 2 { return (index, after, true) }
+                if before > -2, before < line.height * 2 { return (index, before, false) }
+                return nil
+            }.min { $0.distance < $1.distance }
+            guard let nearest else { continue }
+            let line = lines[nearest.index]
+            lines[nearest.index] = nearest.isAfter
+                ? TextLine(text: line.text + " " + String(icon), rect: line.rect.union(rect), icons: line.icons + [rect])
+                : TextLine(text: String(icon) + " " + line.text, rect: line.rect.union(rect), icons: [rect] + line.icons)
+        }
+        var rows: [TextLine] = []
+        for line in lines.sorted(by: { $0.rect.minX < $1.rect.minX }) {
+            let index = rows.lastIndex { row in
+                let overlap = min(row.rect.maxY, line.rect.maxY) - max(row.rect.minY, line.rect.minY)
+                let gap = line.rect.minX - row.rect.maxX
+                return overlap > min(row.rect.height, line.rect.height) * 0.5
+                    && gap > -min(row.rect.height, line.rect.height) * 0.5 && gap < max(row.rect.height, line.rect.height)
+                    && (row.text.last == icon || line.text.first == icon)
+            }
+            if let index {
+                rows[index] = TextLine(
+                    text: rows[index].text + " " + line.text,
+                    rect: rows[index].rect.union(line.rect),
+                    icons: rows[index].icons + line.icons
+                )
+            } else {
+                rows.append(line)
+            }
+        }
+        return rows
     }
 
     /// Vision doesn't know ⌘ and reads it as something close: "8", two
@@ -327,6 +586,9 @@ enum ScreenText {
     /// ("日 2", "日2"). A plain number ("1"), a lone kana ("を") or a
     /// Japanese mark ("ー") is text.
     static func isDecoration(_ text: Substring) -> Bool {
+        // An icon found as one stays in the text, shown again in the
+        // translation.
+        if text.contains(icon) { return false }
         let visible = text.unicodeScalars.filter { !CharacterSet.whitespaces.contains($0) }
         let letters = visible.filter { CharacterSet.letters.contains($0) }.count
         let digits = visible.filter { CharacterSet.decimalDigits.contains($0) }.count
@@ -392,7 +654,7 @@ enum ScreenText {
     /// A list item ("・ …", "1. …") always starts a block, and its next
     /// lines may start further right, under its text.
     static func blocks(from lines: [TextLine]) -> [TextBlock] {
-        let sorted = lines.sorted { ($0.rect.minY, $0.rect.minX) < ($1.rect.minY, $1.rect.minX) }
+        let sorted = attachingFragments(attachingMarkers(lines)).sorted { ($0.rect.minY, $0.rect.minX) < ($1.rect.minY, $1.rect.minX) }
         var blocks: [TextBlock] = []
         for line in sorted {
             let height = line.rect.height
@@ -420,19 +682,92 @@ enum ScreenText {
         return blocks
     }
 
+    /// Vision sometimes reads a bullet on its own, apart from its line ("•"
+    /// left of "V2は…"): it goes back before the text on the same row, to
+    /// its right.
+    static func attachingMarkers(_ lines: [TextLine]) -> [TextLine] {
+        var lines = lines
+        let markers = lines.indices.filter { index in
+            let text = lines[index].text.trimmingCharacters(in: .whitespaces)
+            return text.count == 1 && listMarker(in: text + " x") != nil
+        }
+        var attached: Set<Int> = []
+        for index in markers {
+            let marker = lines[index]
+            let height = marker.rect.height
+            let next = lines.indices
+                .filter { other in
+                    let line = lines[other]
+                    let overlap = min(marker.rect.maxY, line.rect.maxY) - max(marker.rect.minY, line.rect.minY)
+                    let gap = line.rect.minX - marker.rect.maxX
+                    return other != index && !markers.contains(other)
+                        && overlap > min(height, line.rect.height) * 0.5 && gap > -2 && gap < height * 2
+                }
+                .min { lines[$0].rect.minX < lines[$1].rect.minX }
+            guard let next else { continue }
+            lines[next] = TextLine(
+                text: marker.text.trimmingCharacters(in: .whitespaces) + " " + lines[next].text,
+                rect: lines[next].rect.union(marker.rect),
+                icons: lines[next].icons
+            )
+            attached.insert(index)
+        }
+        return lines.indices.filter { !attached.contains($0) }.map { lines[$0] }
+    }
+
+    /// Vision sometimes reads the end of a line apart ("…EndpointHealth",
+    /// "を", "3.2"): a piece without words right after a line, on the same
+    /// row, goes back at its end. Pieces with words stay apart: they may be
+    /// menu items or another column.
+    static func attachingFragments(_ lines: [TextLine]) -> [TextLine] {
+        var rows: [TextLine] = []
+        for line in lines.sorted(by: { $0.rect.minX < $1.rect.minX }) {
+            let index = rows.lastIndex { row in
+                let overlap = min(row.rect.maxY, line.rect.maxY) - max(row.rect.minY, line.rect.minY)
+                let height = min(row.rect.height, line.rect.height)
+                let gap = line.rect.minX - row.rect.maxX
+                guard overlap > height * 0.5, gap > -height * 0.3, gap < height else { return false }
+                if hasWords(row.text), !hasWords(line.text) || line.text.count <= 2 { return true }
+                // "V2" and "に合わせる作業", read apart at the switch
+                // between Latin and Japanese; menu items are one or the other.
+                let sameSize = abs(row.rect.height - line.rect.height) < height * 0.2
+                guard sameSize, gap < height * 0.6, let last = row.text.last, let next = line.text.first else { return false }
+                return isCJK(last) != isCJK(next) && (last.isLetter || last.isNumber) && (next.isLetter || next.isNumber)
+            }
+            if let index {
+                rows[index] = TextLine(
+                    text: join(rows[index].text, line.text),
+                    rect: rows[index].rect.union(line.rect),
+                    icons: rows[index].icons + line.icons
+                )
+            } else {
+                rows.append(line)
+            }
+        }
+        return rows
+    }
+
     /// The bullet ("・", "•", "-") or number ("1.", "2)", "①") a list item
     /// starts with, and where its text starts.
     static func listMarker(in text: String) -> (marker: String, end: String.Index)? {
         guard let first = text.first else { return nil }
         let afterFirst = text.index(after: text.startIndex)
         let isSpaceNext = afterFirst < text.endIndex && text[afterFirst].isWhitespace
-        let marker: String.Index? = if "・•●○◦▪■□◆◇▶►".contains(first) {
+        // "。" is "◦" as Vision reads it: no line of text starts with it.
+        let marker: String.Index? = if "・•●○◦▪■□◆◇▶►。".contains(first) {
             afterFirst
-        } else if "-*–".contains(first), isSpaceNext {
+        } else if "-–".contains(first), isSpaceNext || (afterFirst < text.endIndex && !text[afterFirst].isASCII) {
+            // "- Item", "-項目"; not "-5".
+            afterFirst
+        } else if "*＊".contains(first), isSpaceNext || !text[afterFirst...].contains(where: { "*＊".contains($0) }) {
+            // "*開発者", "*CIは" as Vision reads "* 開発者"; not "*Note*".
             afterFirst
         } else if ("\u{2460}"..."\u{2473}").contains(String(first)) {
             afterFirst
-        } else if let match = text.prefixMatch(of: #/\(?[0-9]{1,2}[.)）]/#), text[match.range.upperBound...].first?.isWhitespace == true {
+        } else if let match = text.prefixMatch(of: #/[(（]?[0-9]{1,2}[.．)）]/#),
+                  let next = text[match.range.upperBound...].first, next.isWhitespace || !next.isASCII {
+            // "1. Item", "2．項目", or "3.電源" as Vision reads "3. 電源";
+            // not "1.5 kg".
             match.range.upperBound
         } else {
             nil
@@ -444,11 +779,14 @@ enum ScreenText {
     }
 
     /// How a list marker is shown before the translation: numbers as they
-    /// are, every bullet ("・", "-", "■") as "•", which reads in any language.
+    /// are, every bullet ("・", "-", "■") as "•", which reads in any language,
+    /// hollow ones as "◦", and a toggle's "▶" as it is.
     static func shownMarker(_ marker: String) -> String {
         guard let first = marker.first else { return marker }
         let isNumber = first.isNumber || first == "(" || ("\u{2460}"..."\u{2473}").contains(String(first))
-        return isNumber ? marker : "•"
+        if isNumber || "▶►".contains(first) { return marker }
+        // Hollow bullets mark a nested list ("。" is how Vision reads "◦").
+        return "。○◦".contains(first) ? "◦" : "•"
     }
 
     /// Joins two lines of one block: Japanese, Chinese and Korean wrap without
