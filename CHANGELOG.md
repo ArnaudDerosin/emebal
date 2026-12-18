@@ -8,7 +8,7 @@ All notable changes to Emebal are listed here. The format follows
 
 ### Changed
 
-- Translate Screen Area freezes the screen only while you select the area. Around the translation, the screen is live again, so you can see a meeting go on; the translation keeps what you selected. Click ✕ on it to select another area from the screen as it is now, or press Esc when you're done.
+- Translate Screen Area no longer freezes the screen, so you can follow a meeting while you select and read: the translation shows what was in the area when you released, and stays that way. Click ✕ on it to select another area, or press Esc when you're done.
 
 ## [1.0.1] - 2026-12-17
 

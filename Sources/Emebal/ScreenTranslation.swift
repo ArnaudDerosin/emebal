@@ -5,10 +5,10 @@ import Translation
 
 /// Translate Screen Area: freezes the screen, lets the user select an area,
 /// then draws the translation over the text, in place, like a camera
-/// translation app. The screen is frozen only while selecting: around the
-/// translation it's live again (a meeting goes on), while the translation
-/// stays what was selected. Its ✕ freezes the screen again, as it is then,
-/// to select the next area; Esc closes everything.
+/// translation app. The screen stays live, dimmed while selecting (a meeting
+/// goes on): the area's picture is taken when the drag ends, and the
+/// translation stays what was there then. Its ✕ selects the next area; Esc
+/// closes everything.
 @MainActor
 final class ScreenTranslator {
     /// One per screen: the area can be selected on any of them.
@@ -33,18 +33,18 @@ final class ScreenTranslator {
         // may already work. When it fails, macOS shows its own prompt (the
         // first time) or System Settings: Emebal adds no alert of its own,
         // which would cover macOS's.
+        // The screen with the pointer opens last, so it takes the keyboard (Esc).
+        let isUnderPointer = { (screen: NSScreen) in NSMouseInRect(mouse, screen.frame, false) }
+        let ordered = screens.filter { !isUnderPointer($0.0) } + screens.filter { isUnderPointer($0.0) }
         Task {
             do {
-                var captures: [(NSScreen, CGImage)] = []
-                for (screen, id) in screens {
-                    captures.append((screen, try await Self.capture(displayID: id)))
+                // One picture first, only to know the permission is there
+                // before the user selects anything.
+                if let (_, id) = ordered.last {
+                    _ = try await Self.capture(displayID: id)
                 }
-                // The screen with the pointer opens last, so it takes the
-                // keyboard (Esc).
-                let isUnderPointer = { (screen: NSScreen) in NSMouseInRect(mouse, screen.frame, false) }
-                let ordered = captures.filter { !isUnderPointer($0.0) } + captures.filter { isUnderPointer($0.0) }
-                for (screen, image) in ordered {
-                    showSelection(image, on: screen)
+                for (screen, id) in ordered {
+                    showSelection(on: screen, displayID: id)
                 }
             } catch {
                 NSLog("Emebal: screen capture failed: %@", String(describing: error))
@@ -74,8 +74,7 @@ final class ScreenTranslator {
 
     // MARK: Selecting an area
 
-    private func showSelection(_ image: CGImage, on screen: NSScreen) {
-        let scale = CGFloat(image.width) / screen.frame.width
+    private func showSelection(on screen: NSScreen, displayID: CGDirectDisplayID) {
         // A non-activating panel takes the keyboard (Esc) right away, even
         // while another app such as Slack stays active and refuses to hand
         // over; a plain window only got it after a first click.
@@ -88,21 +87,36 @@ final class ScreenTranslator {
         window.level = Self.selectionLevel
         window.isFloatingPanel = true
         window.hidesOnDeactivate = false
-        window.isOpaque = true
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = false
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.onCancel = { [weak self] in self?.close() }
         let area = SelectionArea()
         window.contentView = SelectionHostingView(rootView: SelectionView(
             area: area,
-            image: image,
-            scale: scale,
-            onSelect: { [weak self] rect in self?.translate(rect, of: image, scale: scale, on: screen) },
+            onSelect: { [weak self] rect in self?.select(rect, on: screen, displayID: displayID) },
             onCancel: { [weak self] in self?.close() }
         ))
         window.setFrame(screen.frame, display: true)
         window.makeKeyAndOrderFront(nil)
         NSCursor.crosshair.set()
         selectionWindows.append(window)
+    }
+
+    /// The picture is taken now, when the drag ends: the translation shows
+    /// what was in the area then.
+    private func select(_ rect: CGRect, on screen: NSScreen, displayID: CGDirectDisplayID) {
+        Task {
+            do {
+                let image = try await Self.capture(displayID: displayID)
+                let scale = CGFloat(image.width) / screen.frame.width
+                translate(rect, of: image, scale: scale, on: screen)
+            } catch {
+                NSLog("Emebal: screen capture failed: %@", String(describing: error))
+                close()
+            }
+        }
     }
 
     // MARK: Showing the translation
@@ -181,7 +195,7 @@ final class ScreenTranslator {
         return NSRect(x: x, y: y, width: size.width, height: size.height)
     }
 
-    /// Under the menu bar, which stays live over the frozen screen.
+    /// Under the menu bar, which stays usable while selecting.
     private static let selectionLevel = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 2)
     /// Above other apps' windows, such as a meeting in full screen.
     private static let translationLevel = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
@@ -195,7 +209,7 @@ final class ScreenTranslator {
         overlayModel = nil
     }
 
-    /// The frozen screen, once the area is selected or on Esc.
+    /// The dimmed screen, once the area is selected or on Esc.
     private func closeSelection() {
         if !selectionWindows.isEmpty { NSCursor.arrow.set() }
         for window in selectionWindows { window.orderOut(nil) }
@@ -293,11 +307,9 @@ private final class SelectionArea {
     }
 }
 
-/// The frozen screen, slightly dimmed, with the area being selected clear.
+/// The live screen, slightly dimmed, with the area being selected clear.
 private struct SelectionView: View {
     let area: SelectionArea
-    let image: CGImage
-    let scale: CGFloat
     let onSelect: (CGRect) -> Void
     let onCancel: () -> Void
 
@@ -306,9 +318,9 @@ private struct SelectionView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .topLeading) {
-                Image(decorative: image, scale: scale)
-                    .resizable()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
+                // Almost invisible, so the window still takes the clicks in
+                // the clear area (Emebal's windows aren't in the picture).
+                Color.black.opacity(0.001)
                 Path { path in
                     path.addRect(CGRect(origin: .zero, size: geometry.size))
                     if let selection { path.addRect(selection) }
