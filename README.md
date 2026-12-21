@@ -119,8 +119,8 @@ small panel, right where you're working.
   text, in place, keeping the layout. It uses Apple or Claude, whichever is
   on in the menu (with both on, switch on the translation itself). The screen
   never freezes, so you can follow a meeting: the translation shows what was
-  in the area when you released, and stays that way. Click ✕ on it to select
-  another area, or press Esc when you're done.
+  in the area when you released, and stays that way. Click ✕ on it or press
+  Esc to select another area, and press Esc again when you're done.
 - **Romaji.** Japanese originals show their reading in romaji underneath,
   like Google Translate ("Tōkyō ni ikitai desu"), worked out on your Mac.
 - **Out of the way.** A quiet panel near the cursor that closes when you click

@@ -342,3 +342,90 @@ struct ScreenCommandKeyTests {
         #expect(!ScreenText.isCommandKeyShape(CGRect(x: 0, y: 0, width: 9, height: 9), mask: stroke))
     }
 }
+
+struct ScreenTextStyleTests {
+    private func line(_ text: String, y: CGFloat, height: CGFloat = 30, color: RGB, bold: Bool = false) -> TextLine {
+        TextLine(
+            text: text, rect: CGRect(x: 100, y: y, width: 300, height: height),
+            style: TextStyle(foreground: color, isBold: bold)
+        )
+    }
+
+    private let white = RGB(red: 0.92, green: 0.95, blue: 0.99)
+    private let blue = RGB(red: 0.67, green: 0.78, blue: 0.92)
+
+    @Test func keepsATitleInAnotherColorApartFromItsText() {
+        let blocks = ScreenText.blocks(from: [
+            line("集めない", y: 0, height: 34, color: blue, bold: true),
+            line("業務に要る項目だけ受", y: 44, color: white),
+            line("け取る。", y: 84, color: white),
+        ])
+        #expect(blocks.map(\.text) == ["集めない", "業務に要る項目だけ受け取る。"])
+        #expect(blocks.map(\.isBold) == [true, false])
+    }
+
+    @Test func keepsABoldTitleApartFromItsText() {
+        let blocks = ScreenText.blocks(from: [
+            line("Q3 あなたならどうする？", y: 0, color: white, bold: true),
+            line("前の案件の顧客リストが", y: 40, color: white),
+        ])
+        #expect(blocks.count == 2)
+    }
+
+    @Test func joinsLinesThatLookAlike() {
+        let blocks = ScreenText.blocks(from: [
+            line("使い終わったら消す。", y: 0, color: white),
+            line("PC・個人のドライ", y: 40, color: RGB(red: 0.91, green: 0.95, blue: 0.98)),
+        ])
+        #expect(blocks.map(\.text) == ["使い終わったら消す。PC・個人のドライ"])
+    }
+
+    /// Text drawn in white on a dark page, as Vision would box it.
+    private func rendered(_ text: String, weight: NSFont.Weight, underline: Bool = false, rule: Bool = false) -> (PixelSampler, CGRect) {
+        let width = 900, height = 120
+        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(red: 0.1, green: 0.14, blue: 0.2, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let font = NSFont.systemFont(ofSize: 48, weight: weight)
+        var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white]
+        if underline { attributes[.underlineStyle] = NSUnderlineStyle.thick.rawValue }
+        let string = NSAttributedString(string: text, attributes: attributes)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        string.draw(at: NSPoint(x: 40, y: 30))
+        if rule {
+            context.setFillColor(gray: 1, alpha: 1)
+            context.fill(CGRect(x: 0, y: 22, width: width, height: 3))
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        let size = string.size()
+        // From the top left, in pixels: the text's line, descenders included.
+        let rect = CGRect(x: 40, y: CGFloat(height) - 30 - size.height, width: size.width, height: size.height + 4)
+        return (PixelSampler(context.makeImage()!)!, rect)
+    }
+
+    @Test func tellsBoldFromRegular() {
+        let (regularSampler, regularRect) = rendered("Information you don't have", weight: .regular)
+        #expect(!ScreenText.style(of: regularRect, sampler: regularSampler).isBold)
+        let (boldSampler, boldRect) = rendered("Information you don't have", weight: .bold)
+        #expect(ScreenText.style(of: boldRect, sampler: boldSampler).isBold)
+    }
+
+    @Test func findsAnUnderline() {
+        let (sampler, rect) = rendered("Sensitive information", weight: .bold, underline: true)
+        #expect(ScreenText.style(of: rect, sampler: sampler).isUnderlined)
+        let (plainSampler, plainRect) = rendered("Sensitive information", weight: .bold)
+        #expect(!ScreenText.style(of: plainRect, sampler: plainSampler).isUnderlined)
+    }
+
+    @Test func aRuleAcrossThePageIsNoUnderline() {
+        let (sampler, rect) = rendered("Sensitive information", weight: .regular, rule: true)
+        #expect(!ScreenText.style(of: rect, sampler: sampler).isUnderlined)
+    }
+
+    @Test func measuresStrokes() {
+        // Two vertical bars, 3 pixels wide.
+        let mask = (0..<20).map { _ in (0..<20).map { x in (2..<5).contains(x) || (10..<13).contains(x) } }
+        #expect(ScreenText.strokeWidth(mask) == 3)
+    }
+}
