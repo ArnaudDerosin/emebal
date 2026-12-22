@@ -13,10 +13,12 @@ All notable changes to Emebal are listed here. The format follows
 ### Changed
 
 - Translate Screen Area: pressing Esc on a translation now takes you back to selecting another area, like ✕, instead of closing everything. Press Esc again when you're done.
+- In Compose, Tab in the Reply To box moves on to the draft instead of typing a tab, and Shift-Tab in the draft goes back to it.
 
 ### Fixed
 
 - Translate Screen Area no longer brings the Compose window to the front when it was behind other windows, where it covered what you wanted to select.
+- In Compose, the hint in an empty box disappears as soon as you type Japanese, instead of staying under the text until you press Return.
 
 ## [1.1.0] - 2026-12-18
 

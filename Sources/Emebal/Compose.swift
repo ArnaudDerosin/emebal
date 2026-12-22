@@ -196,6 +196,11 @@ struct ComposeView: View {
     @Bindable var model: ComposeModel
     @Bindable var settings: AppSettings
     @FocusState private var isDraftFocused: Bool
+    @FocusState private var isReplyToFocused: Bool
+    /// Whether the editor being typed in shows any text, counting Japanese
+    /// still being typed, before it's confirmed with Return: that's not in
+    /// `model` yet, but the placeholder must go as soon as it shows.
+    @State private var isTypingInEditor = false
     /// The header is drawn inside the transparent title bar.
     var titlebarHeight: CGFloat = 0
     @State private var placeholderHeight: CGFloat = 0
@@ -212,6 +217,15 @@ struct ComposeView: View {
         .animation(.snappy(duration: 0.2), value: model.isReplying)
         .onAppear { isDraftFocused = true }
         .onChange(of: model.draftFocusRequest) { isDraftFocused = true }
+        .onReceive(NotificationCenter.default.publisher(for: NSTextStorage.didProcessEditingNotification)) { notification in
+            guard let storage = notification.object as? NSTextStorage,
+                  let editor = NSApplication.shared.windows.lazy.compactMap({ $0.firstResponder as? NSTextView }).first(where: { $0.textStorage === storage }),
+                  editor.window?.contentView is NSHostingView<ComposeView>
+            else { return }
+            isTypingInEditor = storage.length > 0
+        }
+        .onChange(of: isDraftFocused) { isTypingInEditor = false }
+        .onChange(of: isReplyToFocused) { isTypingInEditor = false }
         .onChange(of: settings.composeFormat) { model.settingsChanged() }
         .onChange(of: settings.composeTone) { model.settingsChanged() }
         .onChange(of: settings.composeLanguageID) { model.settingsChanged() }
@@ -334,9 +348,16 @@ struct ComposeView: View {
                 .lineSpacing(settings.textSize.lineSpacing)
                 .scrollContentBackground(.hidden)
                 .foregroundStyle(.secondary)
+                .focused($isReplyToFocused)
+                // Tab goes on to the draft, like between fields: a pasted
+                // message has no use for a typed tab.
+                .onKeyPress(.tab) {
+                    isDraftFocused = true
+                    return .handled
+                }
                 .frame(height: replyToEditorHeight)
                 .overlay(alignment: .topLeading) {
-                    if model.replyTo.isEmpty {
+                    if model.replyTo.isEmpty && !(isReplyToFocused && isTypingInEditor) {
                         Text("Replying to someone? Paste their message here, then write your answer below. (Any language is fine.)")
                             .font(messageFont)
                             .foregroundStyle(.tertiary)
@@ -378,8 +399,17 @@ struct ComposeView: View {
             .lineSpacing(settings.textSize.lineSpacing)
             .scrollContentBackground(.hidden)
             .focused($isDraftFocused)
+            // Shift-Tab goes back to the message; Tab still types a tab,
+            // for indented notes.
+            .onKeyPress { press in
+                // macOS sends Shift-Tab as the back-tab character.
+                let isBackTab = press.characters == "\u{19}" || press.key == .tab && press.modifiers.contains(.shift)
+                guard isBackTab else { return .ignored }
+                isReplyToFocused = true
+                return .handled
+            }
             .overlay(alignment: .topLeading) {
-                if model.draft.isEmpty {
+                if model.draft.isEmpty && !(isDraftFocused && isTypingInEditor) {
                     // Where the editor's first line starts.
                     (model.isReplying
                         ? Text("Type what you want to answer, even as rough notes. Claude turns it into a finished reply.")
