@@ -16,6 +16,23 @@ struct TextLine: Equatable, Sendable {
     /// The color of the words between "⟨" and "⟩" in `text`, in another
     /// color than the rest (a link).
     var color: RGB? = nil
+    /// How the line looks, for its translation to look the same; nil when
+    /// unknown.
+    var style: TextStyle? = nil
+}
+
+/// How a line of text looks: its color, and whether it's bold or underlined.
+struct TextStyle: Equatable, Sendable {
+    var foreground: RGB
+    var isBold = false
+    var isUnderlined = false
+
+    /// Whether two lines look alike, so they may be one paragraph. A title
+    /// right above its text (a card's "集めない", a quiz's "A") is bold or in
+    /// another color.
+    func matches(_ other: TextStyle) -> Bool {
+        isBold == other.isBold && foreground.distance(to: other.foreground) < 0.15
+    }
 }
 
 /// Inline code: its box, its background, and the page's color around it.
@@ -49,6 +66,10 @@ struct TextBlock: Equatable, Sendable {
     /// The rectangles of the icons, in the order of their "\u{FFFC}" in
     /// `text`.
     var icons: [CGRect] { lines.flatMap(\.icons) }
+
+    /// Bold or underlined when most of its lines are.
+    var isBold: Bool { lines.filter { $0.style?.isBold == true }.count * 2 > lines.count }
+    var isUnderlined: Bool { lines.filter { $0.style?.isUnderlined == true }.count * 2 > lines.count }
 
     /// Its first inline code, for the colors, if it has any.
     var code: CodeSpan? { lines.lazy.flatMap(\.code).first }
@@ -93,6 +114,8 @@ enum ScreenText {
         // each goes back by its place.
         let plain = found.map { TextLine(text: $0.text, rect: $0.rect, color: $0.color) }
         guard let sampler = PixelSampler(image) else { return plain }
+        // Colors and weights from the image as it is, before any cleaning.
+        let styled = { (lines: [TextLine]) in styling(lines, sampler: sampler) }
         let icons = (found.flatMap(\.icons) + iconsBetween(found, sampler: sampler) + emojiBeside(found, sampler: sampler))
             .reduce(into: [CGRect]()) { icons, icon in
                 if !icons.contains(where: { $0.intersects(icon) }) { icons.append(icon) }
@@ -103,8 +126,83 @@ enum ScreenText {
         }
         guard !icons.isEmpty || !code.isEmpty,
               let cleaned = cleaning(image, icons: icons, code: code, sampler: sampler)
-        else { return plain }
-        return try recognize(cleaned, languages: languages, icons: icons, code: code)
+        else { return styled(plain) }
+        return styled(try recognize(cleaned, languages: languages, icons: icons, code: code))
+    }
+
+    /// Each line with how it looks: its color, and whether it's bold or
+    /// underlined.
+    static func styling(_ lines: [TextLine], sampler: PixelSampler) -> [TextLine] {
+        lines.map { line in
+            var line = line
+            line.style = style(of: line.rect, sampler: sampler)
+            return line
+        }
+    }
+
+    static func style(of rect: CGRect, sampler: PixelSampler) -> TextStyle {
+        let background = sampler.background(around: rect)
+        let stroke = strokeWidth(sampler.inkMask(in: rect, background: background))
+        return TextStyle(
+            foreground: sampler.foreground(in: rect, background: background),
+            // Regular text's strokes are at most about a tenth of the line's
+            // height, bold ones about an eighth or more, in Japanese and
+            // English alike.
+            isBold: stroke / max(rect.height, 1) > 0.117,
+            isUnderlined: isUnderlined(rect, sampler: sampler, background: background)
+        )
+    }
+
+    /// How thick the strokes are, in pixels: for each pixel of ink, the
+    /// shorter of its horizontal and vertical runs of ink, the median of all.
+    static func strokeWidth(_ mask: [[Bool]]) -> Double {
+        guard let width = mask.first?.count, width > 0 else { return 0 }
+        let height = mask.count
+        var across = Array(repeating: Array(repeating: 0, count: width), count: height)
+        var down = across
+        for y in 0..<height {
+            var x = 0
+            while x < width {
+                guard mask[y][x] else { x += 1; continue }
+                var end = x
+                while end < width && mask[y][end] { end += 1 }
+                for i in x..<end { across[y][i] = end - x }
+                x = end
+            }
+        }
+        for x in 0..<width {
+            var y = 0
+            while y < height {
+                guard mask[y][x] else { y += 1; continue }
+                var end = y
+                while end < height && mask[end][x] { end += 1 }
+                for i in y..<end { down[i][x] = end - y }
+                y = end
+            }
+        }
+        var runs: [Int] = []
+        for y in 0..<height {
+            for x in 0..<width where mask[y][x] { runs.append(min(across[y][x], down[y][x])) }
+        }
+        runs.sort()
+        return runs.isEmpty ? 0 : Double(runs[runs.count / 2])
+    }
+
+    /// Whether a line is underlined: a row of ink under the text, across
+    /// nearly all of it and no further (a table's border or a divider goes
+    /// on past the text). Not one letter, whose bottom stroke is a line too.
+    static func isUnderlined(_ rect: CGRect, sampler: PixelSampler, background: RGB) -> Bool {
+        guard rect.width > rect.height * 2 else { return false }
+        func coverage(from minX: CGFloat, to maxX: CGFloat, y: Int) -> Double {
+            let columns = sampler.inkColumns(in: CGRect(x: minX, y: CGFloat(y), width: maxX - minX, height: 1), background: background)
+            return columns.isEmpty ? 0 : Double(columns.filter { $0 }.count) / Double(columns.count)
+        }
+        let rows = Int(rect.maxY - rect.height * 0.2)...Int(rect.maxY + rect.height * 0.4)
+        return rows.contains { y in
+            coverage(from: rect.minX, to: rect.maxX, y: y) > 0.9
+                && coverage(from: rect.minX - rect.height, to: rect.minX - rect.height * 0.3, y: y) < 0.2
+                && coverage(from: rect.maxX + rect.height * 0.3, to: rect.maxX + rect.height, y: y) < 0.2
+        }
     }
 
     private static func cjkVisionLanguage(_ language: Locale.Language) -> String? {
@@ -894,7 +992,8 @@ enum ScreenText {
                     rect: rows[index].rect.union(line.rect),
                     icons: rows[index].icons + line.icons,
                     code: rows[index].code + line.code,
-                    color: rows[index].color ?? line.color
+                    color: rows[index].color ?? line.color,
+                    style: rows[index].style ?? line.style
                 )
             } else {
                 rows.append(line)
@@ -1122,7 +1221,8 @@ enum ScreenText {
     }
 
     /// Groups lines that continue each other: the next line starts at about
-    /// the same left edge, right under the previous one, at the same size.
+    /// the same left edge, right under the previous one, at the same size,
+    /// in the same color and weight.
     /// Lines in other columns, or after a bigger gap, start a new block.
     /// A list item ("・ …", "1. …") always starts a block, and its next
     /// lines may start further right, under its text.
@@ -1142,7 +1242,8 @@ enum ScreenText {
                 let indent = blocks[index].lines.count == 1 && blocks[index].marker != nil ? height * 1.5 : 0
                 let offset = line.rect.minX - previous.rect.minX
                 let aligned = offset > -height && offset < height + indent
-                return sameSize && aligned && gap > -0.3 * height && gap < 0.8 * height
+                let sameStyle = if let first = previous.style, let second = line.style { first.matches(second) } else { true }
+                return sameSize && sameStyle && aligned && gap > -0.3 * height && gap < 0.8 * height
             }
             let nearest = candidates.min { first, second in
                 line.rect.minY - blocks[first].lines.last!.rect.maxY
@@ -1185,7 +1286,8 @@ enum ScreenText {
                 rect: lines[next].rect.union(marker.rect),
                 icons: lines[next].icons,
                 code: lines[next].code,
-                color: lines[next].color
+                color: lines[next].color,
+                style: lines[next].style
             )
             attached.insert(index)
         }
@@ -1231,7 +1333,8 @@ enum ScreenText {
                     rect: rows[index].rect.union(line.rect),
                     icons: rows[index].icons + line.icons,
                     code: rows[index].code + line.code,
-                    color: rows[index].color ?? line.color
+                    color: rows[index].color ?? line.color,
+                    style: rows[index].style ?? line.style
                 )
             } else {
                 rows.append(line)

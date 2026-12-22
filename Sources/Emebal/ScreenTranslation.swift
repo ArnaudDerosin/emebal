@@ -7,8 +7,8 @@ import Translation
 /// then draws the translation over the text, in place, like a camera
 /// translation app. The screen stays live, dimmed while selecting (a meeting
 /// goes on): the area's picture is taken when the drag ends, and the
-/// translation stays what was there then. Its ✕ selects the next area; Esc
-/// closes everything.
+/// translation stays what was there then. Its ✕, or Esc, selects the next area;
+/// Esc while selecting closes everything.
 @MainActor
 final class ScreenTranslator {
     /// One per screen: the area can be selected on any of them.
@@ -22,7 +22,7 @@ final class ScreenTranslator {
         // Asked right away, while the click on the menu still counts: macOS
         // only shows Emebal's crosshair pointer while Emebal is the active
         // app. Esc works either way (the selection is a non-activating panel).
-        NSApplication.shared.activate()
+        activateKeepingWindowOrder()
         let mouse = NSEvent.mouseLocation
         let screens = NSScreen.screens.compactMap { screen -> (NSScreen, CGDirectDisplayID)? in
             guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else { return nil }
@@ -53,6 +53,71 @@ final class ScreenTranslator {
                 }
             }
         }
+    }
+
+    /// Emebal's windows to put back where they were, each under the window
+    /// that was just above it, once Emebal is active.
+    private var windowPlaces: [(window: NSWindow, below: Int)] = []
+    private var activationObserver: NSObjectProtocol?
+
+    /// Makes Emebal the active app without bringing its windows forward.
+    /// macOS raises an app's main window when it becomes active: a Compose
+    /// window behind other apps would cover the area the user is about to
+    /// select (and wouldn't even be in the picture, which leaves Emebal out).
+    private func activateKeepingWindowOrder() {
+        guard !NSApplication.shared.isActive else { return }
+        windowPlaces = Self.windowPlaces()
+        if activationObserver == nil, !windowPlaces.isEmpty {
+            let asked = Date()
+            activationObserver = NotificationCenter.default.addObserver(
+                forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    // Only this activation: not a later one, when the user
+                    // clicks Compose to bring it forward.
+                    if Date().timeIntervalSince(asked) < 2 {
+                        self?.restoreWindowPlaces()
+                    }
+                    self?.stopObservingActivation()
+                }
+            }
+        }
+        NSApplication.shared.activate()
+    }
+
+    private func restoreWindowPlaces() {
+        // Front to back, so a window that was under another of Emebal's goes
+        // under it again, once that one is back in place.
+        for (window, below) in windowPlaces where window.isVisible {
+            window.order(.below, relativeTo: below)
+        }
+        windowPlaces = []
+    }
+
+    private func stopObservingActivation() {
+        if let activationObserver {
+            NotificationCenter.default.removeObserver(activationObserver)
+            self.activationObserver = nil
+        }
+        windowPlaces = []
+    }
+
+    /// Emebal's visible windows (Compose, Stats…) that aren't in front, with
+    /// the window just above each one, front to back.
+    private static func windowPlaces() -> [(window: NSWindow, below: Int)] {
+        NSApplication.shared.windows
+            .filter { $0.isVisible && $0.level == .normal }
+            .compactMap { window -> (window: NSWindow, below: Int, aboveCount: Int)? in
+                guard let info = CGWindowListCopyWindowInfo(
+                    .optionOnScreenAboveWindow, CGWindowID(window.windowNumber)
+                ) as? [[String: Any]] else { return nil }
+                // Front to back: the last one is just above the window.
+                let above = info.filter { ($0[kCGWindowLayer as String] as? Int) == 0 }
+                guard let number = above.last?[kCGWindowNumber as String] as? Int else { return nil }
+                return (window, number, above.count)
+            }
+            .sorted { $0.aboveCount < $1.aboveCount }
+            .map { ($0.window, $0.below) }
     }
 
     /// The whole display, without Emebal's own windows (the closing menu, an
@@ -145,7 +210,8 @@ final class ScreenTranslator {
         panel.hasShadow = true
         panel.backgroundColor = .clear
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.onCancel = { [weak self] in self?.close() }
+        // Esc, like ✕: back to selecting, for the next area.
+        panel.onCancel = { [weak self] in self?.start() }
         panel.contentView = FirstMouseHostingView(rootView: ScreenTranslationView(model: model))
         panel.makeKeyAndOrderFront(nil)
         overlay = panel
@@ -165,7 +231,7 @@ final class ScreenTranslator {
         toolbar.backgroundColor = .clear
         toolbar.isOpaque = false
         toolbar.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        toolbar.onCancel = { [weak self] in self?.close() }
+        toolbar.onCancel = { [weak self] in self?.start() }
         toolbar.contentView = FirstMouseHostingView(rootView: ScreenToolbarView(
             model: model,
             onClose: { [weak self] in self?.start() },
@@ -216,7 +282,7 @@ final class ScreenTranslator {
         selectionWindows = []
     }
 
-    /// Esc: the translation and the frozen screen.
+    /// Esc while selecting: the translation and the dimmed screen.
     func close() {
         closeTranslation()
         closeSelection()
@@ -389,6 +455,9 @@ struct ScreenBlock: Identifiable {
     let isOneLine: Bool
     let background: Color
     let foreground: Color
+    /// Drawn like the original: bold, underlined.
+    var isBold = false
+    var isUnderlined = false
     var translation: String?
 }
 
@@ -651,7 +720,9 @@ final class ScreenTranslationModel {
                 lineHeight: commonHeight(block.lineHeight) / scale,
                 isOneLine: block.lines.count == 1,
                 background: background.color,
-                foreground: foreground.color
+                foreground: foreground.color,
+                isBold: block.isBold,
+                isUnderlined: block.isUnderlined
             )
         }
     }
@@ -764,7 +835,8 @@ private struct ScreenTranslationView: View {
                 .frame(width: block.rect.width + 4, height: block.rect.height + 4)
                 .offset(x: block.rect.minX - 2, y: block.rect.minY - 2)
             translationText(block, translation, size: max(9, block.lineHeight * 0.72))
-                .font(.system(size: max(9, block.lineHeight * 0.72)))
+                .font(.system(size: max(9, block.lineHeight * 0.72), weight: block.isBold ? .bold : .regular))
+                .underline(block.isUnderlined)
                 .foregroundStyle(block.foreground)
                 .lineLimit(block.isOneLine ? 1 : nil)
                 .truncationMode(.tail)
@@ -839,7 +911,7 @@ private struct ScreenToolbarView: View {
                     .frame(width: 16, height: 16)
             }
             .buttonStyle(.borderless)
-            .help("Close this translation and select another area. Esc to finish.")
+            .help("Close this translation and select another area (Esc).")
         }
         .controlSize(.small)
         .padding(.horizontal, 10)
