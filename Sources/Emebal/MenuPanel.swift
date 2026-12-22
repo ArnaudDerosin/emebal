@@ -16,6 +16,7 @@ struct MenuPanel: View {
     /// Read when the panel opens: the user may have changed it in System Settings.
     @State private var isAccessibilityAllowed = DoubleCopyMonitor.isTrusted
     private let updates = UpdateChecker.shared
+    private let shortcut = GlobalShortcut.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -51,7 +52,10 @@ struct MenuPanel: View {
                 closeMenu()
                 onTranslateClipboard()
             }
-            MenuAction("Translate Screen Area…", icon: NSImage(systemSymbolName: "text.viewfinder", accessibilityDescription: nil)) {
+            MenuAction(
+                "Translate Screen Area…",
+                shortcut: shortcut.isUnavailable ? nil : settings.screenShortcut.symbols,
+                icon: NSImage(systemSymbolName: "text.viewfinder", accessibilityDescription: nil)) {
                 closeMenu()
                 onTranslateScreen()
             }
@@ -96,6 +100,15 @@ struct MenuPanel: View {
             MenuSwitch("Close When Clicking Outside", isOn: $settings.closesOnClickOutside)
 
             MenuDivider()
+            MenuChoice(
+                "Screen Area Shortcut",
+                detail: shortcut.isUnavailable ? "Another app uses this shortcut" : nil,
+                selection: $settings.screenShortcut
+            ) {
+                ForEach(ScreenShortcut.allCases) { option in
+                    Text(verbatim: option.displayName).tag(option)
+                }
+            }
             MenuSwitch("Open at Login", isOn: Binding(
                 get: { loginItem.isEnabled },
                 set: { loginItem.setEnabled($0) }
@@ -260,17 +273,24 @@ private struct MenuSwitch: View {
 /// A setting with several values, shown as a compact pop-up button.
 private struct MenuChoice<Value: Hashable, Options: View>: View {
     let title: LocalizedStringKey
+    var detail: LocalizedStringKey?
     @Binding var selection: Value
     @ViewBuilder let options: () -> Options
 
-    init(_ title: LocalizedStringKey, selection: Binding<Value>, @ViewBuilder options: @escaping () -> Options) {
+    init(
+        _ title: LocalizedStringKey,
+        detail: LocalizedStringKey? = nil,
+        selection: Binding<Value>,
+        @ViewBuilder options: @escaping () -> Options
+    ) {
         self.title = title
+        self.detail = detail
         self._selection = selection
         self.options = options
     }
 
     var body: some View {
-        MenuRow(title) {
+        MenuRow(title, detail: detail) {
             // As wide as the selected value needs, up to a limit: a pop-up
             // button is otherwise as wide as its longest option.
             Picker(title, selection: $selection, content: options)

@@ -113,14 +113,15 @@ small panel, right where you're working.
   it. For example, answer a Japanese Slack message from notes in English.
   Names, numbers and dates are kept, and nothing is made up: missing details
   become placeholders like [name].
-- **Translate Screen Area.** Choose **Translate Screen Area…** in the menu
-  and drag over any part of the screen, even text you can't select, such as
+- **Translate Screen Area.** Press ⇧⌘2 in any app, or choose
+  **Translate Screen Area…** in the menu, and drag over any part of the screen, even text you can't select, such as
   an image or a table in a shared screen: the translation is drawn over the
   text, in place, keeping the layout. It uses Apple or Claude, whichever is
   on in the menu (with both on, switch on the translation itself). The screen
   never freezes, so you can follow a meeting: the translation shows what was
   in the area when you released, and stays that way. Click ✕ on it or press
-  Esc to select another area, and press Esc again when you're done.
+  Esc to select another area, and press Esc again when you're done. Change
+  or turn off the shortcut with **Screen Area Shortcut** in the menu.
 - **Romaji.** Japanese originals show their reading in romaji underneath,
   like Google Translate ("Tōkyō ni ikitai desu"), worked out on your Mac.
 - **Out of the way.** A quiet panel near the cursor that closes when you click

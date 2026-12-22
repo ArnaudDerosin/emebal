@@ -8,6 +8,8 @@ All notable changes to Emebal are listed here. The format follows
 
 ### Added
 
+- **⇧⌘2 opens Translate Screen Area** from any app, next to macOS's screenshot shortcuts (⇧⌘3, ⇧⌘4, ⇧⌘5). Choose another combination, or none, with **Screen Area Shortcut** in the menu. It needs no permission.
+
 - Translate Screen Area keeps the look of the text: bold stays bold, underlined stays underlined, and a title right above its text, like a card's title on a slide, keeps its own color and size instead of running into the text under it.
 
 ### Changed

@@ -50,6 +50,9 @@
 /* MenuPanel.swift */
 "Allow Accessibility to Use ⌘C C…" = "Allow Accessibility to Use ⌘C C…";
 
+/* MenuPanel.swift */
+"Another app uses this shortcut" = "Another app uses this shortcut";
+
 /* ScreenTranslation.swift */
 "Apple" = "Apple";
 
@@ -263,6 +266,9 @@
 /* StatsView.swift */
 "No translations yet" = "No translations yet";
 
+/* AppSettings.swift */
+"None" = "None";
+
 /* UpdateWindow.swift */
 "OK" = "OK";
 
@@ -322,6 +328,9 @@
 
 /* Compose.swift */
 "Same as Message" = "Same as Message";
+
+/* MenuPanel.swift */
+"Screen Area Shortcut" = "Screen Area Shortcut";
 
 /* StatsView.swift */
 "Select some text, press ⌘C C, then come back here." = "Select some text, press ⌘C C, then come back here.";

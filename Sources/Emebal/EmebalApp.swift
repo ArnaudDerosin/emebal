@@ -51,6 +51,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor.start()
         self.monitor = monitor
         AppSettings.shared.updateReadyClaude()
+        GlobalShortcut.shared.onPress = { [weak self] in self?.translateScreen() }
+        GlobalShortcut.shared.update(AppSettings.shared.screenShortcut)
         UpdateChecker.shared.start()
     }
 
