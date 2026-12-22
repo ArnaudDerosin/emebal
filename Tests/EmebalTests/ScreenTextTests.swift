@@ -429,3 +429,16 @@ struct ScreenTextStyleTests {
         #expect(ScreenText.strokeWidth(mask) == 3)
     }
 }
+
+@Suite("Screen Area Shortcut")
+struct ScreenShortcutTests {
+    @Test func everyShortcutHasAKeyAndSymbols() {
+        for shortcut in ScreenShortcut.allCases where shortcut != .off {
+            #expect(shortcut.keyCode != nil)
+            #expect(shortcut.carbonModifiers != 0)
+            #expect(shortcut.symbols != nil)
+        }
+        #expect(ScreenShortcut.off.keyCode == nil)
+        #expect(ScreenShortcut.off.symbols == nil)
+    }
+}

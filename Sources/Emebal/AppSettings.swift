@@ -50,6 +50,31 @@ enum ScreenEngine: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
 }
 
+/// The key combination that opens Translate Screen Area from any app.
+enum ScreenShortcut: String, CaseIterable, Identifiable, Sendable {
+    /// Next to macOS's screenshot shortcuts (⇧⌘3, ⇧⌘4, ⇧⌘5).
+    case shiftCommand2
+    case controlShiftCommand2
+    case controlOptionCommandT
+    case off
+
+    var id: String { rawValue }
+
+    /// As macOS writes it in menus, nil when off.
+    var symbols: String? {
+        switch self {
+        case .shiftCommand2: "⇧⌘2"
+        case .controlShiftCommand2: "⌃⇧⌘2"
+        case .controlOptionCommandT: "⌃⌥⌘T"
+        case .off: nil
+        }
+    }
+
+    var displayName: String {
+        symbols ?? String(localized: "None")
+    }
+}
+
 enum ClaudeModel: String, CaseIterable, Identifiable, Sendable {
     case sonnet
     case haiku
@@ -213,6 +238,13 @@ final class AppSettings {
         didSet { defaults.set(screenEngine.rawValue, forKey: Keys.screenEngine) }
     }
 
+    var screenShortcut: ScreenShortcut {
+        didSet {
+            defaults.set(screenShortcut.rawValue, forKey: Keys.screenShortcut)
+            GlobalShortcut.shared.update(screenShortcut)
+        }
+    }
+
     var claudeModel: ClaudeModel {
         didSet {
             defaults.set(claudeModel.rawValue, forKey: Keys.claudeModel)
@@ -258,6 +290,7 @@ final class AppSettings {
         keepsClaudeReady = defaults.object(forKey: Keys.keepsClaudeReady) as? Bool ?? false
         claudeModel = defaults.string(forKey: Keys.claudeModel).flatMap(ClaudeModel.init(rawValue:)) ?? .sonnet
         screenEngine = defaults.string(forKey: Keys.screenEngine).flatMap(ScreenEngine.init(rawValue:)) ?? .apple
+        screenShortcut = defaults.string(forKey: Keys.screenShortcut).flatMap(ScreenShortcut.init(rawValue:)) ?? .shiftCommand2
         composeFormat = defaults.string(forKey: Keys.composeFormat).flatMap(ComposeFormat.init(rawValue:)) ?? .auto
         composeTone = defaults.string(forKey: Keys.composeTone).flatMap(ComposeTone.init(rawValue:)) ?? .auto
         composeLanguageID = defaults.string(forKey: Keys.composeLanguage) ?? ""
@@ -273,6 +306,7 @@ final class AppSettings {
         static let keepsClaudeReady = "keepsClaudeReady"
         static let claudeModel = "claudeModel"
         static let screenEngine = "screenEngine"
+        static let screenShortcut = "screenShortcut"
         static let composeFormat = "composeFormat"
         static let composeTone = "composeTone"
         static let composeLanguage = "composeLanguage"

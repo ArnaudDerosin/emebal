@@ -216,3 +216,12 @@
 "Apple translates on your Mac in about a second. Claude is more natural and takes a few seconds, through your Claude Code." = "AppleはこのMac上で約1秒で翻訳します。Claudeはより自然な訳で、お使いのClaude Code経由で数秒かかります。";
 "Claude is translating…" = "Claudeが翻訳中…";
 "Show the original text" = "原文を表示";
+
+/* MenuPanel.swift */
+"Screen Area Shortcut" = "画面翻訳のショートカット";
+
+/* MenuPanel.swift */
+"Another app uses this shortcut" = "ほかのアプリがこのショートカットを使っています";
+
+/* AppSettings.swift */
+"None" = "なし";
