@@ -48,7 +48,13 @@ struct MenuPanel: View {
             }
 
             MenuDivider()
-            MenuAction("Translate Clipboard", icon: MenuBarIcon.wedges) {
+            // ⌘C C only works with Accessibility allowed: otherwise the menu
+            // offers to allow it, further down.
+            MenuAction(
+                "Translate Clipboard",
+                shortcut: isAccessibilityAllowed ? "⌘C C" : nil,
+                icon: MenuBarIcon.wedges
+            ) {
                 closeMenu()
                 onTranslateClipboard()
             }
