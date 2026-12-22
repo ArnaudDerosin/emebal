@@ -6,6 +6,8 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
 ### Added
 
 - **⇧⌘2 opens Translate Screen Area** from any app, next to macOS's screenshot shortcuts (⇧⌘3, ⇧⌘4, ⇧⌘5). Choose another combination, or none, with **Screen Area Shortcut** in the menu. It needs no permission.
@@ -317,7 +319,8 @@ The first release of Emebal: select text anywhere, hold ⌘ and press C twice
 - `./scripts/build-app.sh --install` builds Emebal and installs it in
   Applications.
 
-[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.2.0
 [1.1.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.1.0
 [1.0.1]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.0.1
 [1.0.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.0.0
