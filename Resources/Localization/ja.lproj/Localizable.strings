@@ -34,7 +34,7 @@
 "Model" = "モデル";
 
 "Close (Esc)" = "閉じる（Esc）";
-"Close this translation and select another area. Esc to finish." = "この翻訳を閉じて、別の範囲を選択します。Escで終了。";
+"Close this translation and select another area (Esc)." = "この翻訳を閉じて、別の範囲を選択します（Esc）。";
 
 "Close When Clicking Outside" = "外側をクリックしたら閉じる";
 

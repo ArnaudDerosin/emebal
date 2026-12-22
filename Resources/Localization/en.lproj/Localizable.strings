@@ -138,7 +138,7 @@
 "Close (Esc)" = "Close (Esc)";
 
 /* ScreenTranslation.swift */
-"Close this translation and select another area. Esc to finish." = "Close this translation and select another area. Esc to finish.";
+"Close this translation and select another area (Esc)." = "Close this translation and select another area (Esc).";
 
 /* MenuPanel.swift */
 "Close When Clicking Outside" = "Close When Clicking Outside";
