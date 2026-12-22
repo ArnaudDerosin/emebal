@@ -6,6 +6,14 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- In Compose, Tab in the Reply To box moves on to the draft instead of typing a tab, and Shift-Tab in the draft goes back to it.
+
+### Fixed
+
+- In Compose, the hint in an empty box disappears as soon as you type Japanese, instead of staying under the text until you press Return.
+
 ## [1.1.0] - 2026-12-18
 
 ### Added
