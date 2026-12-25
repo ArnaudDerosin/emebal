@@ -6,11 +6,14 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Translate Screen Area with Claude shows the last piece of text (often a footer at the bottom of the area) as soon as Claude has written it, instead of up to several seconds later.
+
 ## [1.2.2] - 2026-12-26
 
 ### Fixed
 
-- Translate Screen Area with Claude shows the last piece of text (often a footer at the bottom of the area) as soon as Claude has written it, instead of up to several seconds later.
 - Translate Screen Area draws text of the same size at the same size: a card's title no longer comes out smaller than the titles next to it, and a title keeps its own size instead of taking the size of the text under it.
 
 ## [1.2.1] - 2026-12-26
