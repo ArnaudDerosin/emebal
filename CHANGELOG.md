@@ -6,6 +6,8 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-26
+
 ### Fixed
 
 - Translate Screen Area draws text of the same size at the same size: a card's title no longer comes out smaller than the titles next to it, and a title keeps its own size instead of taking the size of the text under it.
@@ -329,7 +331,8 @@ The first release of Emebal: select text anywhere, hold ⌘ and press C twice
 - `./scripts/build-app.sh --install` builds Emebal and installs it in
   Applications.
 
-[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.2.2
 [1.2.1]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.2.1
 [1.2.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.2.0
 [1.1.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.1.0
