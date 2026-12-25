@@ -669,11 +669,12 @@ final class ScreenTranslationModel {
         let sampler = PixelSampler(image)
         let rects = textBlocks.map(\.rect)
         let size = CGSize(width: CGFloat(image.width), height: CGFloat(image.height))
-        // Text of about the same size gets the same size: Vision's lines are
-        // a few pixels taller or shorter from one to the next.
+        // Text of about the same size gets the same size: lines' heights are
+        // still a few pixels apart. Close enough that a card's title, a
+        // third larger than its text, keeps its own size.
         let heights = textBlocks.map(\.lineHeight)
         func commonHeight(_ height: CGFloat) -> CGFloat {
-            let alike = heights.filter { $0 > height * 0.8 && $0 < height * 1.25 }.sorted()
+            let alike = heights.filter { $0 > height * 0.88 && $0 < height * 1.14 }.sorted()
             return alike.isEmpty ? height : alike[alike.count / 2]
         }
         return textBlocks.enumerated().compactMap { index, block in

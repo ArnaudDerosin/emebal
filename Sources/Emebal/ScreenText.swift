@@ -26,6 +26,11 @@ struct TextStyle: Equatable, Sendable {
     var foreground: RGB
     var isBold = false
     var isUnderlined = false
+    /// How tall its letters are, in pixels (see `ScreenText.letterHeight`).
+    var letterHeight: Double = 0
+    /// The line's height as Vision boxes lines, worked out from its letters,
+    /// for the translation's size; nil when unknown.
+    var height: CGFloat? = nil
 
     /// Whether two lines look alike, so they may be one paragraph. A title
     /// right above its text (a card's "集めない", a quiz's "A") is bold or in
@@ -83,7 +88,7 @@ struct TextBlock: Equatable, Sendable {
 
     /// The height of one line: the translation is drawn at about this size.
     var lineHeight: CGFloat {
-        let heights = lines.map(\.rect.height).sorted()
+        let heights = lines.map { $0.style?.height ?? $0.rect.height }.sorted()
         return heights.isEmpty ? 0 : heights[heights.count / 2]
     }
 }
@@ -130,14 +135,42 @@ enum ScreenText {
         return styled(try recognize(cleaned, languages: languages, icons: icons, code: code))
     }
 
-    /// Each line with how it looks: its color, and whether it's bold or
-    /// underlined.
+    /// Each line with how it looks: its color, whether it's bold or
+    /// underlined, and its height.
+    ///
+    /// Vision's rectangles for lines of one size differ by a third (on a
+    /// slide, three titles of one size were 95, 85 and 75 pixels tall), and a
+    /// translation drawn at that height came out smaller than the others. The
+    /// letters' height doesn't change: each line's height is its letters'
+    /// times how much taller Vision's rectangles are than the letters,
+    /// typically, among the lines of the same script in the image. A line's
+    /// height stays within 40% of its rectangle's, in case its letters were
+    /// measured wrong.
     static func styling(_ lines: [TextLine], sampler: PixelSampler) -> [TextLine] {
-        lines.map { line in
+        let styles = lines.map { style(of: $0.rect, text: $0.text, sampler: sampler) }
+        func typicalRatio(eastAsian: Bool) -> CGFloat? {
+            let ratios = zip(lines, styles)
+                .filter { $1.letterHeight >= 8 && isEastAsian($0.text) == eastAsian }
+                .map { $0.rect.height / $1.letterHeight }
+                .sorted()
+            return ratios.isEmpty ? nil : ratios[ratios.count / 2]
+        }
+        let ratios = [false: typicalRatio(eastAsian: false), true: typicalRatio(eastAsian: true)]
+        return zip(lines, styles).map { line, style in
             var line = line
-            line.style = style(of: line.rect, text: line.text, sampler: sampler)
+            var style = style
+            if style.letterHeight >= 8, let ratio = ratios[isEastAsian(line.text)] ?? nil {
+                style.height = min(max(style.letterHeight * ratio, line.rect.height * 0.7), line.rect.height * 1.4)
+            }
+            line.style = style
             return line
         }
+    }
+
+    /// Whether most of the letters are Japanese, Chinese or Korean.
+    static func isEastAsian(_ text: String) -> Bool {
+        let eastAsian = text.filter { $0.isLetter && isCJK($0) }.count
+        return eastAsian > 0 && eastAsian * 2 >= text.filter(\.isLetter).count
     }
 
     static func style(of rect: CGRect, text: String, sampler: PixelSampler) -> TextStyle {
@@ -150,12 +183,12 @@ enum ScreenText {
         // and Korean letters fill more of their height than Latin ones, so
         // their strokes are thinner for it. Letters under 14 pixels are too
         // few pixels to tell, and are left regular.
-        let isEastAsian = text.filter { $0.isLetter && isCJK($0) }.count * 2 >= text.filter(\.isLetter).count
-        let bold = height >= 14 && strokeWidth(mask) / height > (isEastAsian ? 0.16 : 0.205)
+        let bold = height >= 14 && strokeWidth(mask) / height > (isEastAsian(text) ? 0.16 : 0.205)
         return TextStyle(
             foreground: sampler.foreground(in: rect, background: background),
             isBold: bold,
-            isUnderlined: isUnderlined(rect, sampler: sampler, background: background)
+            isUnderlined: isUnderlined(rect, sampler: sampler, background: background),
+            letterHeight: height
         )
     }
 
