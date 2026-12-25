@@ -6,6 +6,10 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Translate Screen Area tells bold from regular text more reliably: a bold title with a g, p or y in it (like "Feature flags") stays bold, and a regular line without them (like "Turn it on for staff first") is no longer shown in bold.
+
 ## [1.2.0] - 2026-12-22
 
 ### Added
