@@ -143,6 +143,14 @@ struct ClaudeTranslatorTests {
         #expect(ClaudeTranslator.textPiece(fromLine: #"{"type":"result","result":"x"}"#) == nil)
     }
 
+    @Test("Knows when the answer is fully written")
+    func endOfMessage() {
+        #expect(ClaudeTranslator.isEndOfMessage(#"{"type":"stream_event","event":{"type":"message_stop"}}"#))
+        #expect(!ClaudeTranslator.isEndOfMessage(#"{"type":"stream_event","event":{"type":"content_block_stop","index":0}}"#))
+        #expect(!ClaudeTranslator.isEndOfMessage(#"{"type":"result","result":"x"}"#))
+        #expect(!ClaudeTranslator.isEndOfMessage("not json"))
+    }
+
     @Test("Leaves out the windows that have already reset")
     func currentUsage() {
         let now = Date()
@@ -367,6 +375,34 @@ struct FakeClaudeTests {
         #expect(translation.text == "Bonjour")
     }
 
+    /// The last piece has no line break after it. It shows when Claude is
+    /// done writing, not when `claude` exits, seconds later.
+    @Test("Shows a screen's last piece as soon as it's written")
+    func lastScreenPiece() async throws {
+        let delta = { (text: String) in
+            #"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\#(text)"}}}"#
+        }
+        let fake = try script("""
+        printf '%s\\n' '\(delta("[1] 迅速なロールバック\\n[2] リリース"))'
+        printf '%s\\n' '\(delta("ハンドブック"))'
+        printf '%s\\n' '{"type":"stream_event","event":{"type":"message_stop"}}'
+        sleep 3
+        printf '%s\\n' '{"type":"result","is_error":false,"result":"[1] 迅速なロールバック\\n[2] リリースハンドブック"}'
+        """)
+        let seen = ShownPieces()
+        let start = Date()
+        _ = try await ClaudeTranslator.translateScreen(
+            ["Fast rollback", "Release handbook"], into: TargetLanguage(id: "ja"), model: .sonnet,
+            onText: { seen.record(ClaudeTranslator.numberedLines($0, isComplete: false)[2], at: Date().timeIntervalSince(start)) },
+            executable: fake
+        )
+        let shown = try #require(seen.first)
+        #expect(shown.text == "リリースハンドブック")
+        // Before the 3 s wait for `claude` to exit, with room for macOS to
+        // check the fresh script before it starts.
+        #expect(shown.after < Date().timeIntervalSince(start) - 2)
+    }
+
     @Test("Falls back to the basic call when Claude Code doesn't know an option")
     func olderClaudeCode() async throws {
         let fake = try script("""
@@ -379,6 +415,20 @@ struct FakeClaudeTests {
                                                                executable: fake)
         #expect(translation.text == "Bonjour")
     }
+}
+
+/// The first time a piece showed whole, and when.
+private final class ShownPieces: @unchecked Sendable {
+    private let lock = NSLock()
+    private var shown: (text: String, after: TimeInterval)?
+
+    func record(_ text: String?, at time: TimeInterval) {
+        lock.withLock {
+            if shown == nil, let text { shown = (text, time) }
+        }
+    }
+
+    var first: (text: String, after: TimeInterval)? { lock.withLock { shown } }
 }
 
 /// The two-step mode used by Keep Claude Ready: `claude` started first,

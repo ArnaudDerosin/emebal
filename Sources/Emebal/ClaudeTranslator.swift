@@ -122,7 +122,13 @@ enum ClaudeTranslator {
     ) async throws -> (translations: [Int: String], usage: ClaudeUsage?) {
         let answer = try await answer(
             screenPrompt(for: pieces, into: target), model: model,
-            onUsage: onUsage, onText: onText, executable: executable, idleTimeout: idleTimeout
+            onUsage: onUsage, onText: onText,
+            // The last line has no line break after it, so it would only
+            // show once `claude` exits, a second or several after it's done
+            // writing (on one Mac, more than seven). Done writing, it's
+            // complete.
+            onWritten: { onText($0 + "\n") },
+            executable: executable, idleTimeout: idleTimeout
         )
         return (numberedLines(answer.text), answer.usage)
     }
@@ -212,11 +218,14 @@ enum ClaudeTranslator {
         )
     }
 
+    /// `onWritten` receives the whole text when Claude is done writing it,
+    /// before `claude` exits.
     private static func answer(
         _ prompt: String,
         model: ClaudeModel,
         onUsage: @escaping @Sendable (ClaudeUsage) -> Void,
         onText: @escaping @Sendable (String) -> Void,
+        onWritten: @escaping @Sendable (String) -> Void = { _ in },
         executable: URL?,
         idleTimeout: TimeInterval
     ) async throws -> ClaudeTranslation {
@@ -237,6 +246,8 @@ enum ClaudeTranslator {
                 onUsage(usage)
             } else if let piece = textPiece(fromLine: line) {
                 onText(written.appending(piece))
+            } else if isEndOfMessage(line) {
+                onWritten(written.appending(""))
             }
         }
 
@@ -295,6 +306,16 @@ enum ClaudeTranslator {
               delta["type"] as? String == "text_delta"
         else { return nil }
         return delta["text"] as? String
+    }
+
+    /// Whether a line of output says the answer is fully written: the
+    /// `message_stop` event from `--include-partial-messages`.
+    static func isEndOfMessage(_ line: some StringProtocol) -> Bool {
+        guard let event = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
+              event["type"] as? String == "stream_event",
+              let inner = event["event"] as? [String: Any]
+        else { return false }
+        return inner["type"] as? String == "message_stop"
     }
 
     /// Reads the JSON lines that `claude -p --output-format stream-json`
