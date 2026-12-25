@@ -481,6 +481,80 @@ struct ScreenTextStyleTests {
         #expect(!ScreenText.style(of: rect, text: "Sensitive information", sampler: sampler).isUnderlined)
     }
 
+    /// Lines drawn one under the other in one image, each boxed around its
+    /// ink with that much more above and below, as Vision boxes lines of one
+    /// size a third apart.
+    private func renderedLines(_ lines: [(text: String, font: NSFont, box: CGFloat)]) -> [TextLine] {
+        let width = 1200, height = lines.count * 140
+        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(red: 0.1, green: 0.14, blue: 0.2, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        var boxes: [CGRect] = []
+        for (index, line) in lines.enumerated() {
+            let string = NSAttributedString(string: line.text, attributes: [.font: line.font, .foregroundColor: NSColor.white])
+            let size = string.size()
+            let bottom = CGFloat(height - (index + 1) * 140 + 30)
+            string.draw(at: NSPoint(x: 40, y: bottom))
+            boxes.append(CGRect(x: 40, y: CGFloat(height) - bottom - size.height, width: size.width, height: size.height + 4))
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        let sampler = PixelSampler(context.makeImage()!)!
+        let found = zip(lines, boxes).map { line, box in
+            let background = sampler.background(around: box.insetBy(dx: -10, dy: -10))
+            let rows = sampler.inkMask(in: box, background: background).enumerated().filter { $0.element.contains(true) }.map(\.offset)
+            let ink = CGRect(x: box.minX, y: box.minY + CGFloat(rows.first ?? 0), width: box.width, height: CGFloat((rows.last ?? 0) - (rows.first ?? 0) + 1))
+            return TextLine(text: line.text, rect: ink.insetBy(dx: 0, dy: -line.box))
+        }
+        return ScreenText.styling(found, sampler: sampler)
+    }
+
+    /// On a slide, three titles of one size were boxed 95, 85 and 75 pixels
+    /// tall, and the last one's translation came out smaller.
+    @Test func linesOfOneSizeGetOneHeight() throws {
+        let title = NSFont.systemFont(ofSize: 48, weight: .bold)
+        let text = NSFont.systemFont(ofSize: 36)
+        let lines = renderedLines([
+            ("Small PRs", title, 10), ("Feature flags", title, 6), ("Fast rollback", title, 3),
+            ("Keep each pull request", text, 10), ("Merge unfinished work safely", text, 6),
+            ("Turn it on for staff first", text, 4), ("without waiting for a new", text, 8),
+        ])
+        let heights = try lines.map { try #require($0.style?.height) }
+        let titles = heights[0..<3], texts = heights[3...]
+        #expect(titles.max()! / titles.min()! < 1.06)
+        #expect(texts.max()! / texts.min()! < 1.06)
+        // A title stays larger than its text, enough to keep its own size.
+        #expect(titles.min()! / texts.max()! > 1.2)
+    }
+
+    @Test func linesOfOneSizeGetOneHeightInJapanese() throws {
+        let title = try #require(NSFont(name: "HiraginoSans-W6", size: 48))
+        let text = try #require(NSFont(name: "HiraginoSans-W3", size: 36))
+        let lines = renderedLines([
+            ("小さなPR", title, 10), ("機能フラグ", title, 6), ("迅速なロールバック", title, 3),
+            ("未完成の作業も安全にマージ", text, 8), ("まずはスタッフ向けに有効化", text, 3), ("ワンクリックで元に戻せます。", text, 5),
+        ])
+        let heights = try lines.map { try #require($0.style?.height) }
+        // Kana are a little shorter than kanji: within the 14% that the
+        // layout evens out, and the titles stay apart from the text.
+        #expect(heights[0..<3].max()! / heights[0..<3].min()! < 1.12)
+        #expect(heights[3...].max()! / heights[3...].min()! < 1.12)
+        #expect(heights[0..<3].min()! / heights[3...].max()! > 1.14)
+    }
+
+    @Test func aLineStaysNearItsOwnHeight() throws {
+        // Most lines are boxed loosely; one boxed tight to its ink is drawn
+        // at most 40% taller than its box.
+        let font = NSFont.systemFont(ofSize: 36)
+        let lines = renderedLines([
+            ("Keep each pull request", font, 20), ("Merge unfinished work safely", font, 20),
+            ("without waiting for a new", font, 20), ("Turn it on for staff first", font, 0),
+        ])
+        let last = try #require(lines.last)
+        #expect(try #require(last.style?.height) <= last.rect.height * 1.4 + 0.01)
+    }
+
     @Test func measuresStrokes() {
         // Two vertical bars, 3 pixels wide.
         let mask = (0..<20).map { _ in (0..<20).map { x in (2..<5).contains(x) || (10..<13).contains(x) } }
