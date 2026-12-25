@@ -135,26 +135,48 @@ enum ScreenText {
     static func styling(_ lines: [TextLine], sampler: PixelSampler) -> [TextLine] {
         lines.map { line in
             var line = line
-            line.style = style(of: line.rect, sampler: sampler)
+            line.style = style(of: line.rect, text: line.text, sampler: sampler)
             return line
         }
     }
 
-    static func style(of rect: CGRect, sampler: PixelSampler) -> TextStyle {
+    static func style(of rect: CGRect, text: String, sampler: PixelSampler) -> TextStyle {
         let background = sampler.background(around: rect)
-        let stroke = strokeWidth(sampler.inkMask(in: rect, background: background))
+        let mask = sampler.inkMask(in: rect, background: background)
+        let height = letterHeight(mask)
+        // Strokes are compared with the letters' height, not the line's
+        // rectangle: Vision's rectangles for lines of the same size differ by
+        // a third, and a line with g, p or y reaches lower. Japanese, Chinese
+        // and Korean letters fill more of their height than Latin ones, so
+        // their strokes are thinner for it. Letters under 14 pixels are too
+        // few pixels to tell, and are left regular.
+        let isEastAsian = text.filter { $0.isLetter && isCJK($0) }.count * 2 >= text.filter(\.isLetter).count
+        let bold = height >= 14 && strokeWidth(mask) / height > (isEastAsian ? 0.16 : 0.205)
         return TextStyle(
             foreground: sampler.foreground(in: rect, background: background),
-            // Regular text's strokes are at most about a tenth of the line's
-            // height, bold ones about an eighth or more, in Japanese and
-            // English alike.
-            isBold: stroke / max(rect.height, 1) > 0.117,
+            isBold: bold,
             isUnderlined: isUnderlined(rect, sampler: sampler, background: background)
         )
     }
 
+    /// How tall the letters are, in pixels: from the top of the ink to the
+    /// lowest row with much ink, which is the baseline in Latin text (the
+    /// tails of g, p and y below it are a few columns), and the bottom in
+    /// Japanese. A row of ink across the line (an underline) isn't a letter.
+    static func letterHeight(_ mask: [[Bool]]) -> Double {
+        guard let width = mask.first?.count, width > 0 else { return 0 }
+        let rows = mask.map { row in
+            let ink = row.filter { $0 }.count
+            return Double(ink) > Double(width) * 0.8 ? 0 : ink
+        }
+        guard let top = rows.firstIndex(where: { $0 > 0 }), let peak = rows.max() else { return 0 }
+        let baseline = rows.lastIndex { Double($0) >= Double(peak) * 0.3 } ?? top
+        return Double(baseline - top + 1)
+    }
+
     /// How thick the strokes are, in pixels: for each pixel of ink, the
-    /// shorter of its horizontal and vertical runs of ink, the median of all.
+    /// shorter of its horizontal and vertical runs of ink, averaged over the
+    /// middle half of them (a fraction, as a stroke is often 3 or 4 pixels).
     static func strokeWidth(_ mask: [[Bool]]) -> Double {
         guard let width = mask.first?.count, width > 0 else { return 0 }
         let height = mask.count
@@ -184,8 +206,10 @@ enum ScreenText {
         for y in 0..<height {
             for x in 0..<width where mask[y][x] { runs.append(min(across[y][x], down[y][x])) }
         }
+        guard !runs.isEmpty else { return 0 }
         runs.sort()
-        return runs.isEmpty ? 0 : Double(runs[runs.count / 2])
+        let middle = runs[(runs.count / 4)...(runs.count * 3 / 4)]
+        return Double(middle.reduce(0, +)) / Double(middle.count)
     }
 
     /// Whether a line is underlined: a row of ink under the text, across
