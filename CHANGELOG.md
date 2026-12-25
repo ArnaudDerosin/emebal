@@ -6,6 +6,8 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-26
+
 ### Fixed
 
 - Translate Screen Area tells bold from regular text more reliably: a bold title with a g, p or y in it (like "Feature flags") stays bold, and a regular line without them (like "Turn it on for staff first") is no longer shown in bold.
@@ -323,7 +325,8 @@ The first release of Emebal: select text anywhere, hold ⌘ and press C twice
 - `./scripts/build-app.sh --install` builds Emebal and installs it in
   Applications.
 
-[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.2.1
 [1.2.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.2.0
 [1.1.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.1.0
 [1.0.1]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.0.1
