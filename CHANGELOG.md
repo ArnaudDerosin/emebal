@@ -6,6 +6,8 @@ All notable changes to Emebal are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-27
+
 ### Fixed
 
 - Translate Screen Area with Claude shows the last piece of text (often a footer at the bottom of the area) as soon as Claude has written it, instead of up to several seconds later.
@@ -335,7 +337,8 @@ The first release of Emebal: select text anywhere, hold ⌘ and press C twice
 - `./scripts/build-app.sh --install` builds Emebal and installs it in
   Applications.
 
-[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/ArnaudDerosin/emebal/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.2.3
 [1.2.2]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.2.2
 [1.2.1]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.2.1
 [1.2.0]: https://github.com/ArnaudDerosin/emebal/releases/tag/v1.2.0
